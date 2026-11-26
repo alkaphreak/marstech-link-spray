@@ -13,6 +13,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   is missing fails startup with that module's name (ADR 0008 step A1, MLS-23)
 - NATS client (`MT_LINK_SPRAY_NATS_CREDENTIALS`, off while unset): the instance registers as Service API
   service `sol4`, its `modules` metadata listing the enabled modules and their contract version, listed by `$SRV.PING` (ADR 0008 step A2, MLS-286)
+- New short links and sprays are checked against URLhaus (abuse.ch): a listed malware URL is refused with a 403
+  (error page in the browser), and a spray holding one creates no link at all. Exact listed URLs only: a variant
+  (query string, another shortener in front) is not caught. The check lets the link through when URLhaus is
+  unreachable or slow, and is off until `URLHAUS_AUTH_KEY` is set (MLS-120)
 
 ### Fixed
 
