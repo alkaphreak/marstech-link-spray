@@ -14,7 +14,10 @@ import com.tngtech.archunit.lang.SimpleConditionEvent
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import org.junit.jupiter.api.Test
+import org.springframework.stereotype.Component
 import org.springframework.stereotype.Service
 
 /** ADR 0007 rules, checked unfrozen since MLS-276 emptied the violation store. */
@@ -23,6 +26,52 @@ internal class ArchitectureTest {
     private val production: JavaClasses = ClassFileImporter()
         .withImportOption(ImportOption.DoNotIncludeTests())
         .importPackages("fr.marstech.mtlinkspray")
+
+    private fun moduleOf(packageName: String) = Module.ofPackage(packageName)
+
+    /** ADR 0008: a module's MongoDB adapter (`adapter.outbound.mongo.<m>`) is used by no other module. */
+    @Test
+    fun mongoAdaptersShouldOnlyBeUsedByTheirModule() {
+        classes().should(object : ArchCondition<JavaClass>("use only their own module's MongoDB adapters") {
+            override fun check(item: JavaClass, events: ConditionEvents) {
+                val own = moduleOf(item.packageName) ?: return // shared config (MongoConfig type aliases) is always on
+                item.directDependenciesFromSelf
+                    .map { it.targetClass }
+                    .filter { it.packageName.startsWith("fr.marstech.mtlinkspray.adapter.outbound.mongo.") }
+                    .mapNotNull { target -> moduleOf(target.packageName)?.let { target to it } }
+                    .filter { (_, owner) -> owner != own }
+                    .distinctBy { it.first }
+                    .forEach { (target, owner) ->
+                        events.add(SimpleConditionEvent.violated(item, "${item.name} uses ${target.name}, owned by module ${owner.id}"))
+                    }
+            }
+        }).check(production)
+    }
+
+    /**
+     * ADR 0008: a bean outside its module's packages (`domain.<m>`, `adapter.**.<m>`, which
+     * [fr.marstech.mtlinkspray.config.module.ModuleTypeExcludeFilter] leaves out) that uses a
+     * module's domain must be switched off with it through `@ConditionalOnModule`.
+     */
+    @Test
+    fun beansUsingAModuleOutsideItsPackagesShouldBeConditionalOnIt() {
+        fun closure(module: Module): Set<Module> = setOf(module) + module.dependsOn.flatMap(::closure)
+        classes().that().areMetaAnnotatedWith(Component::class.java)
+            .should(object : ArchCondition<JavaClass>("be @ConditionalOnModule on every module they use") {
+                override fun check(item: JavaClass, events: ConditionEvents) {
+                    if (moduleOf(item.packageName) != null) return
+                    val allowed = item.tryGetAnnotationOfType(ConditionalOnModule::class.java)
+                        .map { closure(it.value) }.orElse(emptySet())
+                    val used = item.directDependenciesFromSelf
+                        .filter { it.targetClass.packageName.startsWith("fr.marstech.mtlinkspray.domain.") }
+                        .mapNotNull { moduleOf(it.targetClass.packageName) }.toSet()
+                    (used - allowed).forEach {
+                        events.add(SimpleConditionEvent.violated(item, "${item.name} uses module ${it.id} without @ConditionalOnModule"))
+                    }
+                }
+            })
+            .check(production)
+    }
 
     @Test
     fun domainShouldNotDependOnAdaptersOrInfrastructure() {

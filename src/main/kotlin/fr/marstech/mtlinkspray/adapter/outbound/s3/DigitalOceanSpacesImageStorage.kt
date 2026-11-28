@@ -1,4 +1,6 @@
 package fr.marstech.mtlinkspray.adapter.outbound.s3
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.image.ImageStoragePort
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -22,6 +24,7 @@ import java.util.*
  *
  * The client is absent when Spaces is not configured (MLS-263): every call then answers 503.
  */
+@ConditionalOnModule(Module.IMAGE)
 @Service
 class DigitalOceanSpacesImageStorage(
     private val s3Client: S3Client?,

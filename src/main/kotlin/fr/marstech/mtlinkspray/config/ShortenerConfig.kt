@@ -1,5 +1,7 @@
 package fr.marstech.mtlinkspray.config
 
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.shortener.RandomIdGeneratorService
 import fr.marstech.mtlinkspray.domain.shortener.RandomIdSettings
 import fr.marstech.mtlinkspray.domain.shortener.ReservedPathsPort
@@ -24,6 +26,7 @@ data class RandomIdProperties(
 }
 
 /** The random id generator with its settings, so the domain reads no Spring property (ADR 0007). */
+@ConditionalOnModule(Module.SHORTENER)
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(RandomIdProperties::class)
 class ShortenerConfig {

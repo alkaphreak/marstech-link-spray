@@ -148,6 +148,11 @@ See `.local/llm/README.md` for complete conventions.
   `MongoTemplate`) is the one exception to constructor injection, to keep subclasses free of constructors
 - **Architecture rules** (ADR 0007, MLS-276): `ArchitectureTest` checks the hexagonal boundaries with no
   freeze: any violation fails the build. New code goes where the ADR says
+- **Modules** (ADR 0008, MLS-23): `mt.link-spray.modules` (env `MODULES`, blank = all) lists the modules an
+  instance runs; `config/module/Module` holds the list and its dependency graph. A disabled module's
+  `domain.<m>` and `adapter.**.<m>` packages are left out of the scan; a bean elsewhere that uses a
+  module's domain needs `@ConditionalOnModule` (checked by `ArchitectureTest`). A new module gets an
+  entry in `Module`, with its `dependsOn`
 - **Settings**: a group of `mt.link-spray.*` keys is a `@ConfigurationProperties` data class next to the
   config that uses it, with the defaults in the class; `@Value` is left for single keys in adapters and
   for the S3 keys (required only when `S3Config` is active) and the admin credentials (`@Value` fails

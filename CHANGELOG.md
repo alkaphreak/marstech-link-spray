@@ -7,6 +7,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `MODULES` (`mt.link-spray.modules`) lists the modules an instance runs, blank for all; a module whose dependency
+  is missing fails startup with that module's name (ADR 0008 step A1, MLS-23)
+
 ### Fixed
 
 - The abuse report mail is readable: report ID, date with its time zone, reporter IP and description on their own

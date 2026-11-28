@@ -1,4 +1,6 @@
 package fr.marstech.mtlinkspray.adapter.outbound.dns
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.devtools.DnsClient
 import fr.marstech.mtlinkspray.domain.devtools.DnsQueryException
 import org.springframework.stereotype.Component
@@ -9,6 +11,7 @@ import javax.naming.NamingException
 import javax.naming.directory.InitialDirContext
 
 /** JDK DNS provider (module jdk.naming.dns): no extra dependency. */
+@ConditionalOnModule(Module.DEVTOOLS)
 @Component
 class JndiDnsClient : DnsClient {
 

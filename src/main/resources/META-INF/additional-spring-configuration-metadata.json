@@ -16,6 +16,11 @@
       "description": "The port of the link spray service, eg: 443, 8080."
     },
     {
+      "name": "mt.link-spray.modules",
+      "type": "java.lang.String",
+      "description": "Comma-separated modules this instance runs (ADR 0008), eg: apikey,signature,shortener. Blank runs every module."
+    },
+    {
       "name": "mt.link-spray.random-id.charset",
       "type": "java.lang.String",
       "description": "The charset to use for generating random ids, eg: abcdefghijklmnopqrstuvwxyz0123456789."

@@ -391,6 +391,10 @@
                         -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar
                         -Xshare:off
                     </argLine>
+                    <!-- An exported MODULES would turn the suite into a subset run (ADR 0008) -->
+                    <excludedEnvironmentVariables>
+                        <param>MODULES</param>
+                    </excludedEnvironmentVariables>
                 </configuration>
             </plugin>
 
