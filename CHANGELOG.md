@@ -11,6 +11,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `MODULES` (`mt.link-spray.modules`) lists the modules an instance runs, blank for all; a module whose dependency
   is missing fails startup with that module's name (ADR 0008 step A1, MLS-23)
+- NATS client (`MT_LINK_SPRAY_NATS_CREDENTIALS`, off while unset): each enabled module registers as Service API
+  service `sol4-<module>`, listed by `$SRV.PING` (ADR 0008 step A2, MLS-286)
 
 ### Fixed
 

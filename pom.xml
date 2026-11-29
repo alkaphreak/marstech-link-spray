@@ -138,6 +138,12 @@
             <groupId>com.github.ben-manes.caffeine</groupId>
             <artifactId>caffeine</artifactId>
         </dependency>
+        <!-- NATS client and Service API registry of the enabled modules (MLS-286, ADR 0008) -->
+        <dependency>
+            <groupId>io.nats</groupId>
+            <artifactId>jnats</artifactId>
+            <version>2.26.4</version>
+        </dependency>
 
         <!-- QR code encoding (MLS-110); javase only decodes images back in tests -->
         <dependency>

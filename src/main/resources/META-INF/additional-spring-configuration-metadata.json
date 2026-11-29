@@ -21,6 +21,16 @@
       "description": "Comma-separated modules this instance runs (ADR 0008), eg: apikey,signature,shortener. Blank runs every module."
     },
     {
+      "name": "mt.link-spray.nats.credentials",
+      "type": "java.lang.String",
+      "description": "The instance's Synadia creds, a file path or the file content itself (ADR 0008). Blank keeps NATS off."
+    },
+    {
+      "name": "mt.link-spray.nats.url",
+      "type": "java.lang.String",
+      "description": "The NATS server URL, eg: tls://connect.ngs.global."
+    },
+    {
       "name": "mt.link-spray.random-id.charset",
       "type": "java.lang.String",
       "description": "The charset to use for generating random ids, eg: abcdefghijklmnopqrstuvwxyz0123456789."
