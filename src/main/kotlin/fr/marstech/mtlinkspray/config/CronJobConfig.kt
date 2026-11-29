@@ -1,5 +1,7 @@
 package fr.marstech.mtlinkspray.config
 
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.cron.CronJobService
 import fr.marstech.mtlinkspray.domain.cron.CronSchedulerPort
 import fr.marstech.mtlinkspray.domain.cron.CronStore
@@ -18,6 +20,7 @@ import fr.marstech.mtlinkspray.domain.cron.WebhookClient
 data class CronProperties(val maxJobsPerNamespace: Int = 20)
 
 /** The cron job service with its limit, started once the application is ready (ADR 0007). */
+@ConditionalOnModule(Module.CRON)
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(CronProperties::class)
 class CronJobConfig {

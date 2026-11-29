@@ -1,4 +1,6 @@
 package fr.marstech.mtlinkspray.config
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression
 import org.springframework.context.annotation.Bean
@@ -17,6 +19,7 @@ import java.net.URI
  * Optional (MLS-263): without an endpoint no client is created and the image API answers 503.
  */
 @Configuration
+@ConditionalOnModule(Module.IMAGE)
 @ConditionalOnExpression("!'\${mt.link-spray.storage.do-spaces.endpoint:}'.isBlank()")
 class S3Config(
     @Value("\${mt.link-spray.storage.do-spaces.endpoint}") private val endpoint: String,

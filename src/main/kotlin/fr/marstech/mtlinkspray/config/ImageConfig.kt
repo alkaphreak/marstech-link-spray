@@ -1,5 +1,7 @@
 package fr.marstech.mtlinkspray.config
 
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.image.ImageService
 import fr.marstech.mtlinkspray.domain.image.ImageStoragePort
 import fr.marstech.mtlinkspray.domain.image.ImageStore
@@ -14,6 +16,7 @@ import org.springframework.context.annotation.Configuration
 data class StorageProperties(val maxFileSizeBytes: Long = 26_214_400)
 
 /** Image storage service with its upload size limit, so the domain reads no Spring property (ADR 0007). */
+@ConditionalOnModule(Module.IMAGE)
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(StorageProperties::class)
 class ImageConfig {

@@ -1,4 +1,6 @@
 package fr.marstech.mtlinkspray.adapter.outbound.web
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.shortener.ReservedPathsPort
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Qualifier
@@ -12,6 +14,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * mappings on first use, so a new controller is covered without editing a list, plus the
  * non-controller paths of `mt.link-spray.random-id.reserved` (static assets, actuator, error).
  */
+@ConditionalOnModule(Module.SHORTENER)
 @Component
 class ReservedPaths(
     @Qualifier("requestMappingHandlerMapping") private val handlerMapping: ObjectProvider<RequestMappingHandlerMapping>,

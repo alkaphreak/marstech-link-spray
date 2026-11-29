@@ -1,5 +1,7 @@
 package fr.marstech.mtlinkspray.adapter.inbound.mcp
 import fr.marstech.mtlinkspray.adapter.inbound.web.devtools.DnsLookupRequest
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.devtools.DnsLookupResult
 import fr.marstech.mtlinkspray.adapter.inbound.web.devtools.DnsReverseRequest
 import fr.marstech.mtlinkspray.domain.devtools.IpInfo
@@ -24,6 +26,7 @@ import java.util.UUID
  * GET /api/random, so MCP and REST refuse the same values. DNS propagation is left out: it queries
  * every public resolver on each call.
  */
+@ConditionalOnModule(Module.DEVTOOLS)
 @Component
 class Sol4McpTools(
     private val dnsService: DnsService,

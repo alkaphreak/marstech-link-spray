@@ -1,4 +1,6 @@
 package fr.marstech.mtlinkspray.adapter.outbound.scheduler
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.cron.CronSchedulerPort
 import jakarta.annotation.PreDestroy
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler
@@ -10,6 +12,7 @@ import java.time.ZoneOffset
 import java.util.concurrent.ScheduledFuture
 
 /** Spring `CronExpression` parsing (6 fields, seconds first) and a private [ThreadPoolTaskScheduler], in UTC. */
+@ConditionalOnModule(Module.CRON)
 @Component
 class SpringCronScheduler : CronSchedulerPort {
 

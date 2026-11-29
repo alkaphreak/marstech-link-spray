@@ -1,5 +1,7 @@
 package fr.marstech.mtlinkspray.adapter.outbound.http
 
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.cron.WebhookClient
 import fr.marstech.mtlinkspray.domain.cron.WebhookRequest
 import fr.marstech.mtlinkspray.domain.cron.WebhookResult
@@ -15,6 +17,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /** [WebhookClient] over the JDK [HttpClient]. */
+@ConditionalOnModule(Module.CRON)
 @Component
 class JdkWebhookClient internal constructor(internal val http: HttpClient) : WebhookClient {
 

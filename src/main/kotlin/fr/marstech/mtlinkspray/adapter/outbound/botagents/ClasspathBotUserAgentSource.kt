@@ -1,4 +1,6 @@
 package fr.marstech.mtlinkspray.adapter.outbound.botagents
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.shortener.BotUserAgentLists
 import fr.marstech.mtlinkspray.domain.shortener.BotUserAgentSource
 import fr.marstech.mtlinkspray.domain.shortener.HttpClientUserAgent
@@ -7,6 +9,7 @@ import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 
 /** Reads the vendored JSON lists of `resources/bot-user-agents` (see its README for sources and refresh). */
+@ConditionalOnModule(Module.SHORTENER)
 @Component
 class ClasspathBotUserAgentSource : BotUserAgentSource {
 

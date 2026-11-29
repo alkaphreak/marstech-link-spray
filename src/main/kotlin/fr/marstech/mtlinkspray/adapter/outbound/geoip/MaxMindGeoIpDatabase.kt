@@ -1,6 +1,8 @@
 package fr.marstech.mtlinkspray.adapter.outbound.geoip
 
 import com.maxmind.db.Reader
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.devtools.GeoIpDatabase
 import fr.marstech.mtlinkspray.domain.devtools.GeoIpRecord
 import org.slf4j.LoggerFactory
@@ -10,6 +12,7 @@ import java.io.File
 import java.net.InetAddress
 
 /** DB-IP Lite country and ASN databases (CC BY 4.0), downloaded into the image at build time (MLS-113). */
+@ConditionalOnModule(Module.DEVTOOLS)
 @Component
 class MaxMindGeoIpDatabase(
     @Value("\${mt.link-spray.geoip.dir}") geoipDir: String

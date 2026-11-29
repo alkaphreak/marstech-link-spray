@@ -1,0 +1,2 @@
+org.springframework.context.ApplicationContextInitializer=\
+fr.marstech.mtlinkspray.config.module.ModulesInitializer

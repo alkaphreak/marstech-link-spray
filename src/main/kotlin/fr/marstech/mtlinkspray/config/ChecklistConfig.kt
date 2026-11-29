@@ -1,5 +1,7 @@
 package fr.marstech.mtlinkspray.config
 
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.checklist.ChecklistLimits
 import fr.marstech.mtlinkspray.domain.checklist.ChecklistService
 import fr.marstech.mtlinkspray.domain.checklist.ChecklistStore
@@ -17,6 +19,7 @@ data class ChecklistProperties(
 )
 
 /** The checklist service with its limits, so the domain reads no Spring property (ADR 0007). */
+@ConditionalOnModule(Module.CHECKLIST)
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(ChecklistProperties::class)
 class ChecklistConfig {

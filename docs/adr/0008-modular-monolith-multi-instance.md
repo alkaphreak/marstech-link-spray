@@ -38,8 +38,13 @@ Migration).
 
 A module is one ADR 0007 domain with its adapters. The deployment lists the modules an instance
 enables, `mt.link-spray.modules=shortener,paste,...` (env `MODULES`), chosen by hand for the
-host's memory and CPU. A disabled module's beans are not created (`@ConditionalOnModule`
-wrapping `@ConditionalOnExpression`). No runtime measurement or rebalancing.
+host's memory and CPU; blank enables every module. A disabled module's beans are not created:
+a `TypeExcludeFilter` leaves its `domain.<module>` and `adapter.**.<module>` packages out of the
+component scan (the domain carries no Spring annotation but `@Service`, ADR 0007), and the
+classes elsewhere that belong to it (config classes, adapters in a shared package) carry
+`@ConditionalOnModule`, a Spring `Condition`. Not yet covered: the Spring Data repository
+proxies, which are not component-scanned and stay registered (no traffic reaches them). No runtime
+measurement or rebalancing.
 
 Modules are not independent today: `OcrService.recognize` resolves the API key
 (`ApiKeyResolver`, owned by `apikey`) and charges `QuotaPort` before working, and
@@ -52,7 +57,7 @@ Modules are not independent today: `OcrService.recognize` resolves the API key
   port, local or delegated.
 - **Base modules**: `apikey`, `signature`, the rate limit and mail are enabled on every public
   instance (`signature` because the shortener, spray and paste web controllers inject
-  `WriteSignatureService`). From step A, an instance checks at startup that every module its
+  `WriteSignatureService`). From step A1, an instance checks at startup that every module its
   enabled modules depend on is enabled too, and fails with that module's name instead of a
   Spring wiring error.
 
@@ -156,7 +161,9 @@ share the one MongoDB user and URI; an instance enabling only stateless modules
 MacBook runs stateless modules only and never holds the URI. Each collection has a single
 owning module and no module reads another module's collection: this ownership rule is new in
 this ADR (ADR 0007 only fixes the `adapter/outbound/mongo/<domain>` layout and the collection
-names) and is enforced by an ArchUnit rule added in step A. There is one database, no data
+names) and is enforced at class level by an ArchUnit rule added in step A1 (no class of one module uses
+another module's `adapter/outbound/mongo/<domain>` classes; a collection named by a string in a
+`MongoTemplate` call is not checked). There is one database, no data
 migration, and backups are unchanged.
 
 ### Mixed versions
@@ -190,7 +197,7 @@ no instance on it. A late MacBook image keeps serving the versions it knows.
 
 ### Known ceilings
 
-- Synadia Cloud free plan (third-party figures, 2026-08, to confirm on synadia.com before step A):
+- Synadia Cloud free plan (third-party figures, 2026-08, to confirm on synadia.com before step A2):
   10 connections, 10 GiB network data a month, 5 GiB storage, about 1 MB messages, possibly
   5 streams. Each KV bucket is a stream, so `sol4-leases`, `sol4-ratelimit` and the cron and
   native work queues take four of five. Each instance holds at least one connection, and the
@@ -204,7 +211,8 @@ One pull request per step, each releasable on its own:
 
 | Step | Change                                                                   | Ticket |
 |------|--------------------------------------------------------------------------|--------|
-| A    | NATS client, module list and Service API registry; every module still local, behaviour unchanged | MLS-23 |
+| A1   | Module list with its dependency graph and the ArchUnit rule; every module still local, behaviour unchanged | MLS-23 |
+| A2   | NATS client and Service API registry                                     | MLS-286 |
 | B    | Cron lease, `sol4.cron.changed.v1`, `nextRunAt` from the expression; ADR 0003 amended |        |
 | C    | Shared rate-limit buckets in NATS KV; ADR 0006 amended                   |        |
 | D    | `nativetools` and `document` as pulled work with Spaces payloads (presigner added to the S3 adapter, workers get pre-signed URLs, no Spaces key); first worker on AlkaNaz | MLS-40 |

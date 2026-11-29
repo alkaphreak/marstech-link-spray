@@ -3,6 +3,8 @@ package fr.marstech.mtlinkspray.config
 import fr.marstech.mtlinkspray.adapter.outbound.native.NativeImageEncoder
 import fr.marstech.mtlinkspray.adapter.outbound.native.TesseractOcrEngine
 import fr.marstech.mtlinkspray.adapter.outbound.ratelimit.AnonymousQuota
+import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
+import fr.marstech.mtlinkspray.config.module.Module
 import fr.marstech.mtlinkspray.domain.nativetools.ImageCompressionService
 import fr.marstech.mtlinkspray.domain.nativetools.NativeWorkPermit
 import fr.marstech.mtlinkspray.domain.nativetools.OcrService
@@ -40,6 +42,7 @@ data class ImageCompressionProperties(
 )
 
 /** OCR and image compression services with their limits and quotas, so the domain reads no Spring property (ADR 0007). */
+@ConditionalOnModule(Module.NATIVETOOLS)
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(OcrProperties::class, ImageCompressionProperties::class)
 class NativeToolsConfig {
