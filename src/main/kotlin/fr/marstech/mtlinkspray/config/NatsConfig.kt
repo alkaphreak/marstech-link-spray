@@ -65,21 +65,22 @@ class NatsModuleRegistry(
     private var running = false
 
     override fun start() {
-        val listener = ConnectionListener { conn, event ->
-            synchronized(this) {
-                if (stopped) return@ConnectionListener conn.close()
-                connection = conn // set on the first event, so stop() closes even a connection still retrying
-            }
-            when (event) {
-                // A first connect that had to retry reports RECONNECTED, never CONNECTED
-                ConnectionListener.Events.CONNECTED, ConnectionListener.Events.RECONNECTED -> register(conn)
-                ConnectionListener.Events.DISCONNECTED -> log.warn("NATS disconnected, reconnecting")
-                else -> log.info("NATS {}", event)
-            }
-        }
         // Retries forever while the server is unreachable, until stop() closes the connection
-        Nats.connectAsynchronously(options.connectionListener(listener).maxReconnects(-1).build(), true)
+        Nats.connectAsynchronously(options.connectionListener(::onEvent).maxReconnects(-1).build(), true)
         running = true
+    }
+
+    internal fun onEvent(conn: Connection, event: ConnectionListener.Events) {
+        synchronized(this) {
+            if (stopped) return conn.close()
+            connection = conn // set on the first event, so stop() closes even a connection still retrying
+        }
+        when (event) {
+            // A first connect that had to retry reports RECONNECTED, never CONNECTED
+            ConnectionListener.Events.CONNECTED, ConnectionListener.Events.RECONNECTED -> register(conn)
+            ConnectionListener.Events.DISCONNECTED -> log.warn("NATS disconnected, reconnecting")
+            else -> log.info("NATS {}", event)
+        }
     }
 
     /** Each module once: jnats re-establishes the services' subscriptions after a reconnect. */
