@@ -212,7 +212,7 @@ One pull request per step, each releasable on its own:
 | Step | Change                                                                   | Ticket |
 |------|--------------------------------------------------------------------------|--------|
 | A1   | Module list with its dependency graph and the ArchUnit rule; every module still local, behaviour unchanged | MLS-23 |
-| A2   | NATS client and Service API registry                                     | MLS-286 |
+| A2   | NATS client and Service API registry: `sol4-<module>` services with `contracts` metadata, off without credentials | MLS-286 |
 | B    | Cron lease, `sol4.cron.changed.v1`, `nextRunAt` from the expression; ADR 0003 amended |        |
 | C    | Shared rate-limit buckets in NATS KV; ADR 0006 amended                   |        |
 | D    | `nativetools` and `document` as pulled work with Spaces payloads (presigner added to the S3 adapter, workers get pre-signed URLs, no Spaces key); first worker on AlkaNaz | MLS-40 |
