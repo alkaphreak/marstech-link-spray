@@ -156,9 +156,10 @@ See `.local/llm/README.md` for complete conventions.
 - **NATS** (ADR 0008 step A2, MLS-286): `config/NatsConfig` connects only when
   `mt.link-spray.nats.credentials` (env `MT_LINK_SPRAY_NATS_CREDENTIALS`, the instance's Synadia creds: a file path, or the file
   content itself for DO App Platform, which only injects env vars) is set; `mt.link-spray.nats.url` defaults to `tls://connect.ngs.global`. The connection is made in the
-  background with endless retries (startup and `/` never wait on it); shutdown drains it, or closes it while reconnecting. Each enabled
-  module registers as Service API service `sol4-<module>` (version = `build.version`, metadata
-  `contracts=v1`), listed by `$SRV.PING`. A first connect that retried reports `RECONNECTED`, never `CONNECTED`
+  background with endless retries (startup and `/` never wait on it); shutdown drains it, or closes it while reconnecting. The instance
+  registers as one Service API service `sol4` (version = `build.version`, metadata
+  `modules=<id>:<contract>,...`, e.g. `apikey:v1,cron:v1`), listed by `$SRV.PING`; never one service per module, each costs 9 of the 100
+  subscriptions a Synadia Personal connection allows. A first connect that retried reports `RECONNECTED`, never `CONNECTED`
 - **Settings**: a group of `mt.link-spray.*` keys is a `@ConfigurationProperties` data class next to the
   config that uses it, with the defaults in the class; `@Value` is left for single keys in adapters and
   for the S3 keys (required only when `S3Config` is active) and the admin credentials (`@Value` fails
