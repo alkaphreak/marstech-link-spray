@@ -105,6 +105,10 @@ class NatsModuleRegistry(
         }.onFailure { log.warn("NATS service {} not started, retried on reconnect: {}", SERVICE, it.toString()) }
     }
 
+    /** The connection while it is up, null while connecting, reconnecting or stopped. */
+    @Synchronized
+    fun connection(): Connection? = connection?.takeIf { it.status == Connection.Status.CONNECTED }
+
     /** Contract version per module, so one module can move to v2 while the others stay on v1 (ADR 0008, Mixed versions). */
     internal fun metadata() = mapOf("modules" to modules.map { "${it.id}:$CONTRACTS" }.sorted().joinToString(","))
 

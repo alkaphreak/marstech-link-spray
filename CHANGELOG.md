@@ -17,6 +17,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (error page in the browser), and a spray holding one creates no link at all. Exact listed URLs only: a variant
   (query string, another shortener in front) is not caught. The check lets the link through when URLhaus is
   unreachable or slow, and is off until `URLHAUS_AUTH_KEY` is set (MLS-120)
+- Cron on several instances: with NATS, only the holder of the KV lease `sol4-leases/cron` schedules jobs, edits
+  made on any instance reach it on `sol4.cron.changed.v1`, and `nextRunAt` is computed from the expression
+  (ADR 0008 step B, MLS-283). Setting the NATS credentials makes cron depend on Synadia (NATS down, no job runs):
+  set them only once a second instance runs
 
 ### Fixed
 

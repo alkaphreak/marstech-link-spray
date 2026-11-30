@@ -204,7 +204,7 @@ class CronJobServiceTest {
     fun shouldSurviveJobLoadingFailureAtStartup() {
         whenever(jobRepository.findByIsEnabledTrue()).thenThrow(RuntimeException("mongo down"))
         service.start()
-        assertNull(service.nextRunAt(job.toDomain()))
+        assertEquals(emptyMap<String, String>(), service.scheduled())
     }
 
     @Test
@@ -333,6 +333,75 @@ class CronJobServiceTest {
     fun shouldScheduleEnabledJobsAtStartup() {
         whenever(jobRepository.findByIsEnabledTrue()).thenReturn(listOf(job))
         service.start()
-        assertNotNull(service.nextRunAt(job.toDomain()))
+        assertEquals(mapOf("job-1" to job.schedule), service.scheduled())
+    }
+
+    /** A lease the test hands out or takes back, and the published events. */
+    private class FakeCluster(var held: Boolean) : CronClusterPort {
+        val published = mutableListOf<String>()
+        var handler: ((String) -> Unit)? = null
+        override fun holdLease() = held
+        override fun publishChanged(jobId: String) { published += jobId }
+        override fun onChanged(handler: (String) -> Unit) { this.handler = handler }
+    }
+
+    private fun clustered(cluster: FakeCluster) =
+        CronJobService(MongoCronStore(jobRepository, runRepository, mongoTemplate, 30), scheduler, apiKeyResolver, mailPort, JdkWebhookClient(httpClient), 2, cluster)
+
+    @Test
+    fun shouldDropEveryJobWhenLeaseIsLost() {
+        // Given a holder with one job
+        whenever(jobRepository.findByIsEnabledTrue()).thenReturn(listOf(job))
+        val cluster = FakeCluster(held = true)
+        val holder = clustered(cluster).apply { start() }
+        assertEquals(setOf("job-1"), holder.scheduled().keys)
+        // When
+        cluster.held = false
+        holder.tick()
+        // Then
+        assertEquals(emptyMap<String, String>(), holder.scheduled())
+    }
+
+    @Test
+    fun shouldPublishButNotScheduleEditOutsideLeaseHolder() {
+        // Given an instance without the lease
+        whenever(jobRepository.countByNamespace("ns")).thenReturn(0)
+        val cluster = FakeCluster(held = false)
+        val other = clustered(cluster).apply { start() }
+        // When
+        val created = other.create("key", request(name = "ping", schedule = "0 */5 * * * *", url = "https://example.com"))
+        // Then: the holder hears of it, this instance answers nextRunAt from the expression alone
+        assertEquals(listOf(created.id), cluster.published)
+        assertEquals(emptyMap<String, String>(), other.scheduled())
+        assertNotNull(other.nextRunAt(created))
+    }
+
+    @Test
+    fun shouldRescheduleOrDropJobOnChangeEvent() {
+        // Given a holder with no job yet
+        val cluster = FakeCluster(held = true)
+        val holder = clustered(cluster).apply { start() }
+        // When another instance created job-1
+        whenever(jobRepository.findById("job-1")).thenReturn(Optional.of(job))
+        cluster.handler!!("job-1")
+        // Then
+        assertEquals(mapOf("job-1" to job.schedule), holder.scheduled())
+        // When it was deleted
+        whenever(jobRepository.findById("job-1")).thenReturn(Optional.empty())
+        cluster.handler!!("job-1")
+        // Then
+        assertEquals(emptyMap<String, String>(), holder.scheduled())
+    }
+
+    @Test
+    fun shouldApplyMissedEditAtResync() {
+        // Given a holder scheduling job-1
+        whenever(jobRepository.findByIsEnabledTrue()).thenReturn(listOf(job))
+        val holder = clustered(FakeCluster(held = true)).apply { start() }
+        // When its expression changed with no event, and a resync comes
+        whenever(jobRepository.findByIsEnabledTrue()).thenReturn(listOf(job.copy(schedule = "0 0 * * * *")))
+        repeat(CronJobService.RESYNC_TICKS) { holder.tick() }
+        // Then
+        assertEquals(mapOf("job-1" to "0 0 * * * *"), holder.scheduled())
     }
 }
