@@ -11,8 +11,11 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ScheduledFuture
 
 /**
- * Cron jobs (MLS-220, ADR 0003): stored through [CronStore], scheduled in memory by [CronSchedulerPort],
- * re-registered at startup ([start]). Single instance only: a second one would run every job twice.
+ * Cron jobs (MLS-220, ADR 0003): stored through [CronStore], scheduled in memory by [CronSchedulerPort].
+ * Only the instance holding the [CronClusterPort] lease schedules them (ADR 0008, step B): it loads every
+ * job when it takes the lease, drops them all when it loses it, reschedules a job on each
+ * [CronClusterPort.publishChanged] event and re-reads the store every [RESYNC_TICKS] ticks, so a lost event
+ * costs a delay, not an edit.
  */
 class CronJobService(
     private val store: CronStore,
@@ -21,20 +24,81 @@ class CronJobService(
     private val mailPort: MailPort,
     private val webhook: WebhookClient,
     private val maxJobsPerNamespace: Int,
+    private val cluster: CronClusterPort = LocalCronCluster,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
-    private val futures = ConcurrentHashMap<String, ScheduledFuture<*>>()
+    private class Scheduled(val schedule: String, val future: ScheduledFuture<*>)
+
+    // Writes under lock: a lease change, an event and an API write never interleave
+    private val lock = Any()
+    private val futures = ConcurrentHashMap<String, Scheduled>()
+    @Volatile
+    private var holding = false
+    private var ticks = 0
     internal var resolve: (String) -> Array<InetAddress> = InetAddress::getAllByName
 
-    /** Schedules every enabled job; called once the application is ready. */
+    /** Tries for the lease now, then every [LEASE_TICK]; called once the application is ready. */
     fun start() {
-        try {
-            store.findEnabledJobs().forEach(::schedule)
-            log.info("Cron: {} job(s) scheduled", futures.size)
+        cluster.onChanged(::onChanged)
+        tick()
+        cron.repeat(LEASE_TICK, ::tick)
+    }
+
+    /** Takes, keeps or loses the lease; the holder also re-reads the store every [RESYNC_TICKS] ticks. */
+    internal fun tick() {
+        // Outside the lock: a slow NATS round trip must not block API writes waiting in onChanged
+        val held = try {
+            cluster.holdLease()
         } catch (e: RuntimeException) {
-            log.error("Cron jobs not scheduled at startup", e)
+            log.warn("Cron lease check failed: {}", e.toString())
+            false
+        }
+        synchronized(lock) { apply(held) }
+    }
+
+    private fun apply(held: Boolean) {
+        when {
+            held && !holding -> {
+                holding = true
+                ticks = 0
+                resync()
+                log.info("Cron lease taken, {} job(s) scheduled", futures.size)
+            }
+            !held && holding -> {
+                holding = false
+                futures.keys.toList().forEach(::cancel)
+                log.warn("Cron lease lost, jobs unscheduled")
+            }
+            held && ++ticks % RESYNC_TICKS == 0 -> resync()
+            else -> Unit
         }
     }
+
+    /** Schedules what the store holds: new or re-enabled jobs, changed expressions; drops the others. */
+    private fun resync() {
+        val jobs = try {
+            store.findEnabledJobs()
+        } catch (e: RuntimeException) {
+            return log.error("Cron jobs not reloaded, next try in {}", LEASE_TICK.multipliedBy(RESYNC_TICKS.toLong()), e)
+        }
+        val ids = jobs.mapTo(HashSet()) { it.id }
+        futures.keys.filterNot(ids::contains).forEach(::cancel)
+        jobs.filter { futures[it.id]?.schedule != it.schedule }.forEach(::reschedule)
+    }
+
+    /** A job was written or deleted, on this instance or another one. */
+    internal fun onChanged(jobId: String): Unit = synchronized(lock) {
+        if (!holding) return
+        val job = try {
+            store.findJob(jobId)
+        } catch (e: RuntimeException) {
+            return log.warn("Cron job {} not reloaded, the next resync will: {}", jobId, e.toString())
+        }
+        if (job?.isEnabled == true) reschedule(job) else cancel(jobId)
+    }
+
+    /** Job id to expression, for the tests. */
+    internal fun scheduled(): Map<String, String> = futures.mapValues { it.value.schedule }
 
     /**
      * Stops the scheduler when the service bean is destroyed, before the store it depends on: a running
@@ -58,7 +122,7 @@ class CronJobService(
                 body = body, timeoutSeconds = timeoutSeconds, failureThreshold = failureThreshold, isEnabled = isEnabled,
             )
         }
-        return store.saveJob(job).also(::reschedule)
+        return store.saveJob(job).also { changed(it.id) }
     }
 
     fun update(apiKey: String?, id: String, request: CronJobDraft): CronJob {
@@ -66,21 +130,21 @@ class CronJobService(
         // Same URL: no DNS check now (each run checks it), so a job whose host stopped resolving can still be paused.
         validate(request, checkUrl = request.url != existing.url)
         // A changed target starts a fresh failure count.
-        return store.saveJob(request.applyTo(existing).copy(consecutiveFailures = 0)).also(::reschedule)
+        return store.saveJob(request.applyTo(existing).copy(consecutiveFailures = 0)).also { changed(it.id) }
     }
 
     fun delete(apiKey: String?, id: String) {
         val job = get(apiKey, id)
-        futures.compute(job.id) { _, old -> old?.cancel(false); null }
         store.deleteJob(job.id)
         store.deleteRuns(job.id)
+        changed(job.id)
     }
 
     fun runs(apiKey: String?, id: String, limit: Int): List<CronRun> = store.findRuns(get(apiKey, id).id, limit)
 
+    /** From the stored expression, so every instance answers it, not only the lease holder. */
     fun nextRunAt(job: CronJob): Instant? =
-        if (job.isEnabled && futures.containsKey(job.id))
-            cron.next(job.schedule, LocalDateTime.now(ZoneOffset.UTC))?.toInstant(ZoneOffset.UTC)
+        if (job.isEnabled) cron.next(job.schedule, LocalDateTime.now(ZoneOffset.UTC))?.toInstant(ZoneOffset.UTC)
         else null
 
     /**
@@ -129,19 +193,27 @@ class CronJobService(
         webhook.check(with(request) { WebhookRequest(method, url, headers, body, timeoutSeconds) })
     }
 
-    // compute() is atomic per key: concurrent PUTs cannot leave an untracked recurring task behind.
-    private fun reschedule(job: CronJob) {
-        futures.compute(job.id) { _, old ->
-            old?.cancel(false)
-            if (job.isEnabled) trigger(job) else null
+    /** Reloads the job here when this instance holds the lease, and tells the holder elsewhere. */
+    private fun changed(jobId: String) {
+        onChanged(jobId)
+        try {
+            cluster.publishChanged(jobId)
+        } catch (e: RuntimeException) {
+            log.warn("Cron change of job {} not published, the holder's next resync applies it: {}", jobId, e.toString())
         }
     }
 
-    private fun schedule(job: CronJob) {
-        futures.compute(job.id) { _, old -> old ?: trigger(job) }
+    // Callers hold the lock
+    private fun reschedule(job: CronJob) {
+        cancel(job.id)
+        if (job.isEnabled && holding) {
+            cron.schedule(job.schedule) { execute(job.id) }?.let { futures[job.id] = Scheduled(job.schedule, it) }
+        }
     }
 
-    private fun trigger(job: CronJob): ScheduledFuture<*>? = cron.schedule(job.schedule) { execute(job.id) }
+    private fun cancel(jobId: String) {
+        futures.remove(jobId)?.future?.cancel(false)
+    }
 
     private fun namespaceOf(apiKey: String?) = apiKeyResolver.resolve(apiKey).namespace
 
@@ -151,4 +223,10 @@ class CronJobService(
     )
 
     private fun CronJob.toWebhookRequest() = WebhookRequest(method, url, headers, body, timeoutSeconds)
+
+    companion object {
+        // ponytail: fixed timings, a lease TTL of 30 s (NatsCronCluster) leaves 2 missed ticks; make them settings if a host needs others
+        val LEASE_TICK: Duration = Duration.ofSeconds(10)
+        const val RESYNC_TICKS = 30
+    }
 }

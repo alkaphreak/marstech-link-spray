@@ -119,6 +119,16 @@ removed by MongoDB's own TTL monitor, with no application purge.
   its duplicate window. Delivery stays at-least-once: a consumer that crashes after the webhook
   call and before its ack runs the job again. Webhook targets must tolerate a repeat.
 
+Step B status (MLS-283): the lease, the change event, the resync every 5 minutes and `nextRunAt`
+are in place; the runs work-queue is not, and the holder still calls the webhook itself. Until it
+lands:
+
+- a holder cut from NATS keeps its schedule until its next lease check (every 10 s, on a thread of its own), while
+  another instance can take the expired key (30 s TTL): a fire due in that overlap runs twice;
+- a holder that stops leaves up to 40 s (TTL plus one check) without any schedule, and fires
+  missed in that gap are not caught up (as after a restart today). A holder that reconnects
+  within the TTL takes its own key back; its jobs stay unscheduled only while it is disconnected.
+
 ### Rate limiting
 
 Bucket4j keeps its buckets in `sol4-ratelimit` through a subclass of
@@ -217,7 +227,7 @@ One pull request per step, each releasable on its own:
 |------|--------------------------------------------------------------------------|--------|
 | A1   | Module list with its dependency graph and the ArchUnit rule; every module still local, behaviour unchanged | MLS-23 |
 | A2   | NATS client and Service API registry: one `sol4` service per instance with `modules` metadata (`<id>:<contract>`), off without credentials | MLS-286 |
-| B    | Cron lease, `sol4.cron.changed.v1`, `nextRunAt` from the expression; ADR 0003 amended |        |
+| B    | Cron lease, `sol4.cron.changed.v1`, `nextRunAt` from the expression; ADR 0003 amended | MLS-283 |
 | C    | Shared rate-limit buckets in NATS KV; ADR 0006 amended                   |        |
 | D    | `nativetools` and `document` as pulled work with Spaces payloads (presigner added to the S3 adapter, workers get pre-signed URLs, no Spaces key); first worker on AlkaNaz | MLS-40 |
 | E    | CSRF token in a cookie, then a second public instance behind the App Platform load balancer |        |

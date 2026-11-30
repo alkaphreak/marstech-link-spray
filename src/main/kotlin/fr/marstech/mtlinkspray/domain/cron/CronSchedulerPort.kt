@@ -1,5 +1,6 @@
 package fr.marstech.mtlinkspray.domain.cron
 
+import java.time.Duration
 import java.time.LocalDateTime
 import java.util.concurrent.ScheduledFuture
 
@@ -9,6 +10,9 @@ interface CronSchedulerPort {
     fun next(expression: String, after: LocalDateTime): LocalDateTime?
 
     fun schedule(expression: String, task: Runnable): ScheduledFuture<*>?
+
+    /** Runs [task] [delay] from now, then [delay] after each run ends, on its own thread, apart from the jobs. */
+    fun repeat(delay: Duration, task: Runnable): ScheduledFuture<*>
 
     /** Stops the scheduler; idempotent. */
     fun shutdown()

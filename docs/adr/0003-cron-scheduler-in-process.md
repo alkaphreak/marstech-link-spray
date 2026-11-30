@@ -34,6 +34,14 @@ almost no memory, and a single instance needs neither clustering nor a distribut
 - Bad: a second instance would run every job twice. Scaling out needs a lock (ShedLock) or a move to
   JobRunr, which this ADR then supersedes.
 
+### Amendment 2026-11-30 (MLS-283)
+
+The single-instance limit is lifted by ADR 0008 step B, without a new dependency: the engine stays Spring's
+`TaskScheduler`, and only the instance holding the NATS KV lease `sol4-leases/cron` schedules jobs. Edits made on
+any instance reach the holder through `sol4.cron.changed.v1`, and `nextRunAt` is computed from the expression.
+Without NATS credentials the instance holds the lease alone, as before. Runs are not yet deduplicated: a fire
+can still run twice around a lease handover (ADR 0008, step B status).
+
 ## Pros and Cons of the Options
 
 ### Quartz
