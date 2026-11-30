@@ -80,7 +80,7 @@ not enabled locally is sent as a NATS request-reply to an instance that enables 
 | Delegated light call        | request-reply on `sol4.<module>.<operation>.v<N>`, queue group per module |
 | Delegated native call (OCR, compression, PDF) | JetStream work queue on the same subject, pull consumer: a worker fetches only while its `NativeWorkPermit` is free, and replies to the caller's inbox |
 | Background jobs             | JetStream work-queue stream, one ack per job              |
-| Which instance enables what | NATS Service API (`io.nats.service` in jnats): each module registers as a service with its contract versions; `$SRV.PING` lists them |
+| Which instance enables what | NATS Service API (`io.nats.service` in jnats): each instance registers one service `sol4` whose `modules` metadata lists each module with its contract version (`apikey:v1,cron:v1`); `$SRV.PING` lists them |
 | Single-run work (cron)      | KV bucket `sol4-leases`, one key, TTL lease               |
 | Shared rate-limit buckets   | KV bucket `sol4-ratelimit`, compare-and-set on revision   |
 
@@ -197,12 +197,16 @@ no instance on it. A late MacBook image keeps serving the versions it knows.
 
 ### Known ceilings
 
-- Synadia Cloud free plan (third-party figures, 2026-08, to confirm on synadia.com before step A2):
-  10 connections, 10 GiB network data a month, 5 GiB storage, about 1 MB messages, possibly
-  5 streams. Each KV bucket is a stream, so `sol4-leases`, `sol4-ratelimit` and the cron and
-  native work queues take four of five. Each instance holds at least one connection, and the
+- Synadia Cloud free plan (Personal, read on docs.synadia.com/cloud/pricing on 2026-11-30):
+  10 connections, 10 GiB network data a month, 5 GiB storage, about 1 MB messages, 10 streams,
+  100 subscriptions per connection. Each KV bucket is a stream, so `sol4-leases`, `sol4-ratelimit`
+  and the cron and native work queues take four of ten. A Service API service holds 9
+  subscriptions, hence one service per instance, not per module (12 module services were
+  refused in the MLS-286 test). Later steps share the 91 left: subscribe per module with a
+  wildcard (`sol4.<module>.>`, one queue subscription per enabled module, 12 at most), not per
+  operation, and count KV watchers and consumers against the cap. Each instance holds at least one connection, and the
   shared rate limit adds traffic on each public write. Move to the Starter plan (49 USD a month, 100 connections,
-  100 GiB) when either reaches 80 % of its cap.
+  100 GiB) when any of these reaches 80 % of its cap.
 - The MacBooks sleep: a module enabled only on a Mac is unavailable (503) while it sleeps.
 
 ## Migration
@@ -212,7 +216,7 @@ One pull request per step, each releasable on its own:
 | Step | Change                                                                   | Ticket |
 |------|--------------------------------------------------------------------------|--------|
 | A1   | Module list with its dependency graph and the ArchUnit rule; every module still local, behaviour unchanged | MLS-23 |
-| A2   | NATS client and Service API registry: `sol4-<module>` services with `contracts` metadata, off without credentials | MLS-286 |
+| A2   | NATS client and Service API registry: one `sol4` service per instance with `modules` metadata (`<id>:<contract>`), off without credentials | MLS-286 |
 | B    | Cron lease, `sol4.cron.changed.v1`, `nextRunAt` from the expression; ADR 0003 amended |        |
 | C    | Shared rate-limit buckets in NATS KV; ADR 0006 amended                   |        |
 | D    | `nativetools` and `document` as pulled work with Spaces payloads (presigner added to the S3 adapter, workers get pre-signed URLs, no Spaces key); first worker on AlkaNaz | MLS-40 |

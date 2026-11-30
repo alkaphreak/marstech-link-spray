@@ -46,7 +46,10 @@ class NatsConfig {
 
 /**
  * Connects in the background, so startup and the health check `/` never wait on NATS, then
- * registers each enabled module as service `sol4-<module>`, listed by `$SRV.PING`. Stopping
+ * registers the instance as one Service API service `sol4` whose `modules` metadata lists its
+ * enabled modules with their contract version (`apikey:v1,cron:v1`), so `$SRV.INFO.sol4` tells which instance enables what. One service per
+ * instance, not per module: each service holds 9 subscriptions, and the Synadia Personal plan
+ * caps a connection at 100 (12 module services were refused, MLS-286). Stopping
  * drains a live connection, which takes the instance out of the registry at once, and closes
  * one still reconnecting.
  */
@@ -59,7 +62,7 @@ class NatsModuleRegistry(
     // Guarded by this: a listener event racing stop() either closes its own connection or is seen by stop()
     private var connection: Connection? = null
     private var stopped = false
-    private val registered = mutableSetOf<Module>()
+    private var registered = false
 
     @Volatile
     private var running = false
@@ -83,22 +86,27 @@ class NatsModuleRegistry(
         }
     }
 
-    /** Each module once: jnats re-establishes the services' subscriptions after a reconnect. */
+    /** Once: jnats re-establishes the service's subscriptions after a reconnect. */
     @Synchronized
     private fun register(conn: Connection) {
-        for (module in modules - registered) {
-            runCatching {
-                ServiceBuilder().connection(conn)
-                    .name("sol4-${module.id}")
-                    .version(version)
-                    .metadata(mapOf("contracts" to CONTRACTS))
-                    .build()
-                    .startService()
-                registered += module
-            }.onFailure { log.warn("NATS service sol4-{} not registered, retried on reconnect: {}", module.id, it.toString()) }
-        }
-        log.info("NATS connected, {} of {} module service(s) registered", registered.size, modules.size)
+        if (registered) return log.info("NATS reconnected")
+        runCatching {
+            ServiceBuilder().connection(conn)
+                .name(SERVICE)
+                .version(version)
+                .metadata(metadata())
+                .build()
+                .startService()
+            registered = true
+            // ponytail: success is not server-confirmed: a refused subscription only shows later as an async
+            // jnats error, and a failed start is retried only on reconnect. Check `$SRV.PING.sol4` after a deploy;
+            // add a startup self-ping and a retry timer once step B reads the registry.
+            log.info("NATS connected, service {} started with modules {}", SERVICE, metadata()["modules"])
+        }.onFailure { log.warn("NATS service {} not started, retried on reconnect: {}", SERVICE, it.toString()) }
     }
+
+    /** Contract version per module, so one module can move to v2 while the others stay on v1 (ADR 0008, Mixed versions). */
+    internal fun metadata() = mapOf("modules" to modules.map { "${it.id}:$CONTRACTS" }.sorted().joinToString(","))
 
     override fun stop() {
         val conn = synchronized(this) {
@@ -124,5 +132,6 @@ class NatsModuleRegistry(
 
         /** Every module serves contract v1 until a delegated call changes one (ADR 0008, Mixed versions). */
         const val CONTRACTS = "v1"
+        const val SERVICE = "sol4"
     }
 }
