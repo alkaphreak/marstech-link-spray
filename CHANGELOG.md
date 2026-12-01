@@ -9,6 +9,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- With NATS, rate-limit buckets are shared by every instance in the KV bucket `sol4-ratelimit`; without NATS, or
+  when it fails, each instance keeps its own in-memory buckets (ADR 0008 step C, MLS-284)
 - `MODULES` (`mt.link-spray.modules`) lists the modules an instance runs, blank for all; a module whose dependency
   is missing fails startup with that module's name (ADR 0008 step A1, MLS-23)
 - NATS client (`MT_LINK_SPRAY_NATS_CREDENTIALS`, off while unset): the instance registers as Service API

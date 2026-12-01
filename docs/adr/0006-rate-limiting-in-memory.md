@@ -63,3 +63,15 @@ authentication of MLS-268.
 
 - Good: shared counters across instances.
 - Bad: a new managed service and its cost, for one instance; Redis is not in the stack.
+
+### Amendment 2026-11-30 (MLS-284)
+
+With NATS credentials set, the buckets live in the NATS KV bucket `sol4-ratelimit` (ADR 0008 step C), shared by
+every instance, so a second instance no longer doubles the limits. `NatsKvProxyManager` is a Bucket4j
+compare-and-swap proxy manager: `create` when the key is absent, `update` on the revision just read, a retry
+when another instance wrote first. The bucket keeps entries 1 hour (the longest default window; a longer
+window resets early) and caps at 16 MB, so a flood of spoofed clients cannot grow it without bound. Each
+instance checks its in-memory Caffeine bucket first and only asks NATS when that one accepts, so a refusal
+costs no KV call. A KV call waits at most 500 ms; without NATS, or when a call fails, the instance uses its
+local buckets alone and skips NATS for 30 seconds, logged once per outage: an outage loosens the limits, it
+never blocks requests. An accepted write request costs a KV read and a CAS write to Synadia.
