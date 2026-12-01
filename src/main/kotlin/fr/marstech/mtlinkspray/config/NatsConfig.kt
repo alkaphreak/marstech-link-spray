@@ -1,5 +1,6 @@
 package fr.marstech.mtlinkspray.config
 
+import fr.marstech.mtlinkspray.adapter.outbound.nats.NatsKvProxyManager
 import fr.marstech.mtlinkspray.config.module.Module
 import io.nats.client.Connection
 import io.nats.client.ConnectionListener
@@ -38,6 +39,10 @@ class NatsConfig {
         Module.enabled(environment),
         environment.getProperty("build.version", "0.0.0"),
     )
+
+    /** One instance for every limiter, so the KV bucket is opened once (ADR 0008 step C). */
+    @Bean
+    fun natsKvProxyManager(registry: NatsModuleRegistry) = NatsKvProxyManager(registry)
 
     private fun authHandler(credentials: String) =
         if (credentials.trimStart().startsWith("-----BEGIN")) Nats.staticCredentials(credentials.toByteArray())

@@ -1,5 +1,7 @@
 package fr.marstech.mtlinkspray.config
 
+import fr.marstech.mtlinkspray.adapter.outbound.nats.NatsKvProxyManager
+import org.springframework.beans.factory.ObjectProvider
 import fr.marstech.mtlinkspray.adapter.outbound.native.NativeImageEncoder
 import fr.marstech.mtlinkspray.adapter.outbound.native.TesseractOcrEngine
 import fr.marstech.mtlinkspray.adapter.outbound.ratelimit.AnonymousQuota
@@ -48,15 +50,15 @@ data class ImageCompressionProperties(
 class NativeToolsConfig {
 
     @Bean
-    fun ocrService(apiKeyResolver: ApiKeyResolver, permit: NativeWorkPermit, p: OcrProperties): OcrService = OcrService(
-        apiKeyResolver, permit, AnonymousQuota("Anonymous OCR", p.anonymousQuota, p.anonymousWindowMs),
+    fun ocrService(apiKeyResolver: ApiKeyResolver, permit: NativeWorkPermit, p: OcrProperties, nats: ObjectProvider<NatsKvProxyManager>): OcrService = OcrService(
+        apiKeyResolver, permit, AnonymousQuota("Anonymous OCR", p.anonymousQuota, p.anonymousWindowMs, shared = nats.ifAvailable),
         TesseractOcrEngine(p.command), p.maxInputBytes, p.timeoutSeconds, p.maxPdfPages, p.maxPdfPixels, p.maxImagePixels,
     )
 
     @Bean
-    fun imageCompressionService(apiKeyResolver: ApiKeyResolver, permit: NativeWorkPermit, p: ImageCompressionProperties) =
+    fun imageCompressionService(apiKeyResolver: ApiKeyResolver, permit: NativeWorkPermit, p: ImageCompressionProperties, nats: ObjectProvider<NatsKvProxyManager>) =
         ImageCompressionService(
-            apiKeyResolver, permit, AnonymousQuota("Anonymous image compression", p.anonymousQuota, p.anonymousWindowMs),
+            apiKeyResolver, permit, AnonymousQuota("Anonymous image compression", p.anonymousQuota, p.anonymousWindowMs, shared = nats.ifAvailable),
             NativeImageEncoder(p.cwebpCommand, p.caesiumCommand, p.timeoutSeconds), p.maxInputBytes, p.webpMaxPixels, p.jpegMaxPixels, p.pngMaxPixels,
         )
 }

@@ -4,24 +4,38 @@ import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
 import fr.marstech.mtlinkspray.adapter.inbound.web.common.NetworkUtils.IP_LITERAL
 import fr.marstech.mtlinkspray.domain.shared.QuotaPort
+import io.github.bucket4j.Bandwidth
 import io.github.bucket4j.Bucket
+import io.github.bucket4j.BucketConfiguration
+import io.github.bucket4j.distributed.proxy.ProxyManager
+import org.slf4j.LoggerFactory
 import java.net.InetAddress
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.TimeUnit.NANOSECONDS
 
 /**
  * Per-IP request quota: [quota] tokens per [windowMillis], refilled gradually (token bucket,
  * MLS-161, ADR 0006). Used for anonymous callers of the native-workload APIs (OCR, image
  * compression) and for the public write routes. A window of 0 or less disables the quota.
+ * With [shared] (NATS KV, ADR 0008 step C) the buckets are shared by every instance; when it fails, the
+ * local buckets take over, so a NATS outage lets requests through with per-instance limits.
  */
 class AnonymousQuota(
     private val name: String,
     private val quota: Int,
     windowMillis: Long,
     private val hint: String = "retry later or send an X-Api-Key",
+    private val shared: ProxyManager<String>? = null,
+    private val nanoTime: () -> Long = System::nanoTime,
 ) : QuotaPort {
 
     private val window = Duration.ofMillis(windowMillis)
+    private val sharedFailing = AtomicBoolean(false)
+
+    @Volatile
+    private var sharedRetryAt = 0L
+    private val keyPrefix = name.lowercase().replace(Regex("[^a-z0-9]+"), "-")
 
     // Bounded so a flood of spoofed IPs cannot grow the heap of the 512 MB instance (MLS-238)
     private val buckets: Cache<String, Bucket> = Caffeine.newBuilder()
@@ -34,19 +48,36 @@ class AnonymousQuota(
         if (window.isZero || window.isNegative) return
         // Never fits, whatever the wait: a 429 would send the client into pointless retries
         require(tokens <= quota) { "$name request of $tokens exceeds the quota of $quota" }
-        val probe = buckets.get(clientKey(clientIp)) { newBucket() }.tryConsumeAndReturnRemaining(tokens)
+        val key = clientKey(clientIp)
+        val local = buckets.get(key) { Bucket.builder().addLimit(limit()).build() }.tryConsumeAndReturnRemaining(tokens)
+        // Tokens spent here are part of the shared total, so a local refusal is a shared one too: no NATS call for it
+        val probe = if (local.isConsumed) shared?.let { trySharedConsume(it, key, tokens) } ?: local else local
         if (!probe.isConsumed) {
             throw QuotaExceededException("$name quota of $quota reached: $hint", NANOSECONDS.toSeconds(probe.nanosToWaitForRefill) + 1)
         }
     }
 
-    private fun newBucket(): Bucket = Bucket.builder()
-        .addLimit { it.capacity(quota.toLong()).refillGreedy(quota.toLong(), window) }
-        .build()
+    private fun trySharedConsume(shared: ProxyManager<String>, key: String, tokens: Long) = if (nanoTime() - sharedRetryAt < 0) null else try {
+        shared.builder().build(sharedKey(key)) { BucketConfiguration.builder().addLimit(limit()).build() }
+            .tryConsumeAndReturnRemaining(tokens)
+            .also { if (sharedFailing.compareAndSet(true, false)) log.info("{} quota shared again through NATS", name) }
+    } catch (e: Exception) {
+        // A slow or failing NATS is skipped for a while rather than paid on every request; logged once per outage
+        sharedRetryAt = nanoTime() + SHARED_COOLDOWN.toNanos()
+        if (sharedFailing.compareAndSet(false, true)) log.warn("{} quota falls back to this instance: {}", name, e.toString())
+        null
+    }
+
+    private fun limit() = Bandwidth.builder().capacity(quota.toLong()).refillGreedy(quota.toLong(), window).build()
+
+    /** A NATS KV key allows only `[-/_=.A-Za-z0-9]`: the IPv6 `::/64` form and any odd header value map to `_`. */
+    internal fun sharedKey(clientKey: String) = "$keyPrefix.${clientKey.replace(Regex("[^A-Za-z0-9_-]"), "_").take(100)}"
 
 
     companion object {
+        private val log = LoggerFactory.getLogger(AnonymousQuota::class.java)
         private const val MAX_TRACKED_CLIENTS = 10_000L
+        val SHARED_COOLDOWN: Duration = Duration.ofSeconds(30)
         private val IP_LITERAL_REGEX = Regex(IP_LITERAL)
 
         /**

@@ -1,8 +1,10 @@
 package fr.marstech.mtlinkspray.config
+import fr.marstech.mtlinkspray.adapter.outbound.nats.NatsKvProxyManager
 import fr.marstech.mtlinkspray.adapter.outbound.ratelimit.AnonymousQuota
 import fr.marstech.mtlinkspray.adapter.inbound.web.common.NetworkUtils
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
@@ -25,13 +27,15 @@ data class RateLimitProperties(val writes: Writes = Writes(), val abuse: Abuse =
 
 @Configuration
 @EnableConfigurationProperties(RateLimitProperties::class)
-class RateLimitConfig(private val p: RateLimitProperties) : WebMvcConfigurer {
+class RateLimitConfig(private val p: RateLimitProperties, nats: ObjectProvider<NatsKvProxyManager>) : WebMvcConfigurer {
 
-    private val abuse = AnonymousQuota("Abuse report", p.abuse.quota, p.abuse.windowMs, "retry later")
+    // Shared by every instance through NATS KV when NATS is configured (ADR 0008 step C)
+    private val shared = nats.ifAvailable
+    private val abuse = AnonymousQuota("Abuse report", p.abuse.quota, p.abuse.windowMs, "retry later", shared)
 
     /** One budget per IP shared by every write route, so switching routes does not reset it. */
     @Bean
-    fun writeQuota() = AnonymousQuota("Write", p.writes.quota, p.writes.windowMs, "retry later")
+    fun writeQuota() = AnonymousQuota("Write", p.writes.quota, p.writes.windowMs, "retry later", shared)
 
     override fun addInterceptors(registry: InterceptorRegistry) {
         val writes = writeQuota()
