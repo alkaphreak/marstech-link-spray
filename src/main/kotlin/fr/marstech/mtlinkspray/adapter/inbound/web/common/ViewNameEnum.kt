@@ -20,6 +20,7 @@ enum class ViewNameEnum(
     FINGERPRINT(viewName = "fingerprint", viewPage = "Fingerprint", orderInMenu = 10, description = "What your browser exposes."),
     SLEEP(viewName = "sleep", viewPage = "Sleep", orderInMenu = 11, description = "Bedtimes or wake-up times on 90-minute cycles."),
     CRON(viewName = "cron", viewPage = "Cron", orderInMenu = 12, description = "Scheduled HTTP pings with failure alerts."),
+    HASH(viewName = "hash", viewPage = "Hash", orderInMenu = 13, description = "MD5 and SHA digests of a text."),
     ABUSE(viewName = "abuse", viewPage = "Abuse", description = "Report a link that misuses the service."),
     PRIVACY(viewName = "privacy", viewPage = "Privacy", orderInMenu = -1, isInMenu = false),
 

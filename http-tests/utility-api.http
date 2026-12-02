@@ -25,3 +25,8 @@ Accept: application/json
 
 ### Generate UUID - With no Accept header
 GET {{baseUrl}}/api/uuid
+### Hash a text - MD5, SHA-1, SHA-256, SHA-512 (form-encoded, not JSON)
+POST {{baseUrl}}/api/hash
+Content-Type: application/x-www-form-urlencoded
+
+text=abc

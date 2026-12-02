@@ -1,3 +1,4 @@
+| POST   | `/api/hash`                  | MD5/SHA digests, form field `text`  |
 # Marstech - Link Spray
 
 **Marstech - Link Spray** is a web application that allows you to open multiple URLs with a single click. Follow a few

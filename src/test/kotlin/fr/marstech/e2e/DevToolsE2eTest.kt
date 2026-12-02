@@ -51,6 +51,30 @@ internal class DevToolsE2eTest : E2eTest() {
     }
 
     @Test
+    fun shouldHashText() {
+        val hashApi = "/api/hash"
+        val abc = postForm(hashApi, listOf("text" to "abc"))
+        assertEquals(200, abc.statusCode(), abc.body())
+        assertEquals("900150983cd24fb0d6963f7d28e17f72", abc.json()["md5"].asString())
+        assertEquals(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", abc.json()["sha256"].asString()
+        )
+        // UTF-8 bytes: sha256 of "\u00e9t\u00e9"
+        val utf8 = postForm(hashApi, listOf("text" to "\u00e9t\u00e9"))
+        assertEquals("bd010c64132bf5cae8aea89f6762515727dcf68a5dd1de813c87f50a16c4513c", utf8.json()["sha256"].asString())
+        assertEquals(400, postForm(hashApi, emptyList()).statusCode())
+        assertEquals(400, postForm(hashApi, listOf("text" to "a".repeat(100_001))).statusCode())
+
+        // The page hashes a textarea CRLF as LF, like sha256sum on a Unix file
+        val page = postForm("/hash", listOf("text" to "a\r\nb", "expected" to "8cdeb44417f3c26826595d5820cf5700"))
+        assertEquals(200, page.statusCode())
+        assertTrue(page.body().contains("id=\"hash-match\""), page.body())
+        val tooLong = postForm("/hash", listOf("text" to "a".repeat(100_001)))
+        assertEquals(200, tooLong.statusCode())
+        assertTrue(tooLong.body().contains("id=\"hash-error\""))
+    }
+
+    @Test
     fun shouldLookUpIpInTestDatabase() {
         val response = get("/api/ip?ip=8.8.8.8")
         assertEquals(200, response.statusCode(), response.body())
