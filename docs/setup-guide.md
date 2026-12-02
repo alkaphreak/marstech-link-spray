@@ -62,19 +62,19 @@ sdk env
 ### Verify SDK Versions
 
 ```bash
-java -version       # Should show Java 21 (Temurin)
-mvn -version        # Should show Maven 3.9.x
-kotlin -version     # Should show Kotlin 2.3.x
+java -version       # Should show Java 25 (Temurin)
+mvn -version        # Should show Maven 3.10.x
+kotlin -version     # Should show Kotlin 2.5.x
 ```
 
 ### Current .sdkmanrc
 
 ```properties
 # .sdkmanrc - SDKMan version pins for this project
-java=21.0.11-tem
-maven=3.9.15
-kotlin=2.3.21
-springboot=3.5.14
+java=25.0.5.1+2-tem
+maven=3.10.2
+kotlin=2.5.0
+springboot=4.2.0
 ```
 
 > The `.sdkmanrc` file is tracked in version control to ensure consistency across all developer environments.
@@ -163,6 +163,6 @@ curl http://localhost:8096/api/version
 ## References
 
 - [SDKMan documentation](https://sdkman.io/usage)
-- [Java 21 LTS](https://adoptium.net/temurin/releases/)
+- [Java 25 LTS](https://adoptium.net/temurin/releases/)
 - [Spring Boot 3.5 Reference](https://docs.spring.io/spring-boot/docs/current/reference/html/)
 - [MongoDB documentation](https://www.mongodb.com/docs/)

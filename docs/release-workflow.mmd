@@ -19,7 +19,7 @@ graph TB
     MAJOR[MAJOR<br/>0.0.4 → 1.0.0<br/>Breaking changes]
 
     CHECKOUT[📦 Checkout Code<br/>from main branch]:::processClass
-    JAVA[☕ Setup Java 21<br/>Temurin + Maven Cache]:::processClass
+    JAVA[☕ Setup Java 25<br/>Temurin + Maven Cache]:::processClass
     BUMP[🔢 Bump Version<br/>./dev-ops/bump-version.sh<br/>Update pom.xml]:::processClass
     BRANCH[🌿 Create Release Branch<br/>release/v VERSION]:::processClass
     BUILD[🔨 Build & Test<br/>mvn clean verify]:::processClass
@@ -87,7 +87,7 @@ This diagram shows the automated GitHub Actions release workflow for MarsTech Li
 1. **🚀 Trigger**: Manually start the release workflow in GitHub Actions
 2. **👤 Input**: Select version bump type (patch, minor, or major)
 3. **📦 Checkout**: Clone the repository from main branch
-4. **☕ Setup**: Configure Java 21 and Maven environment
+4. **☕ Setup**: Configure Java 25 and Maven environment
 5. **🔢 Bump**: Automatically update version in pom.xml
 6. **🌿 Branch**: Create a release branch (e.g., `release/v0.0.5`)
 7. **🔨 Build**: Run `mvn clean verify` to build and test

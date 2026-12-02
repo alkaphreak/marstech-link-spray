@@ -7,7 +7,7 @@
 
 ## Stack
 
-- **Language**: Kotlin 2.3, Java 21 (Eclipse Temurin)
+- **Language**: Kotlin 2.5, Java 25 (Eclipse Temurin)
 - **Framework**: Spring Boot 3.5+, Spring WebMVC
 - **Build**: Maven (`pom.xml`)
 - **DB**: MongoDB — dev `localhost:27017`, test `localhost:27018`
@@ -31,7 +31,7 @@ rtk mvn spring-boot:run -f pom.xml
 rtk mvn package -DskipTests -f pom.xml
 ```
 
-> `rtk` is a local wrapper that sets the correct SDK versions (Java 21, Kotlin 2.3, Maven 3.x).
+> `rtk` is a local wrapper that sets the correct SDK versions (Java 25, Kotlin 2.5, Maven 3.10).
 > If `rtk` is unavailable, use `mvn` directly with the project's `.mvn/` wrapper.
 
 ---

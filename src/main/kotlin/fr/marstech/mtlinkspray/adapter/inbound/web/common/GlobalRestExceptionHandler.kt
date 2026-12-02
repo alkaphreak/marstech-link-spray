@@ -62,7 +62,7 @@ class GlobalRestExceptionHandler(
         val errorResponse = ErrorResponse.from(
             status = BAD_REQUEST.value(),
             error = "Bad Request",
-            message = e.message ?: "Invalid argument type",
+            message = e.message,
             path = request.getDescription(false).removePrefix("uri=")
         )
         return ResponseEntity(errorResponse, BAD_REQUEST)
@@ -278,7 +278,7 @@ class GlobalRestExceptionHandler(
         val errorResponse = ErrorResponse.from(
             status = BAD_REQUEST.value(),
             error = "Bad Request",
-            message = e.message ?: "Missing required parameter",
+            message = e.message,
             path = request.getDescription(false).removePrefix("uri=")
         )
         return ResponseEntity(errorResponse, BAD_REQUEST)

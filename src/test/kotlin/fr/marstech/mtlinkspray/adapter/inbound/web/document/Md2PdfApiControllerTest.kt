@@ -63,7 +63,7 @@ class Md2PdfApiControllerTest {
         doThrow(PayloadTooLargeException("too large")).whenever(markdownToPdfService).render(any(), any())
 
         // When / Then
-        mockMvc.perform(givenRequest()).andExpect(status().isPayloadTooLarge)
+        mockMvc.perform(givenRequest()).andExpect(status().isContentTooLarge)
     }
 
     @Test

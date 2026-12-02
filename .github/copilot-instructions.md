@@ -2,7 +2,7 @@
 
 ## Project Overview
 MarsTech Link Spray is a URL shortener and link management service built with:
-- **Language**: Kotlin 2.3, Java 21 (Eclipse Temurin)
+- **Language**: Kotlin 2.5, Java 25 (Eclipse Temurin)
 - **Framework**: Spring Boot 3.5+, Spring WebMVC
 - **Database**: MongoDB
 - **Build Tool**: Maven

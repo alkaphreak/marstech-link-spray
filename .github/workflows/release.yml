@@ -42,7 +42,7 @@ jobs:
           echo "----------------------------------------------------------------"
           echo "Bumping version with type: ${{ github.event.inputs.bump }}"
           ./dev-ops/bump-version.sh ${{ github.event.inputs.bump }}
-          NEW_VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
+          NEW_VERSION=$(./mvnw help:evaluate -Dexpression=project.version -q -DforceStdout)
           echo "version=$NEW_VERSION" >> $GITHUB_OUTPUT
           echo "Bumped version to $NEW_VERSION"
 
@@ -117,7 +117,7 @@ jobs:
         run: |
           echo "----------------------------------------------------------------"
           echo "Building project (includes tests)"
-          mvn -B -ntp clean verify
+          ./mvnw -B -ntp clean verify
           ls -lh target/*.jar || true
 
 
@@ -128,7 +128,7 @@ jobs:
           echo "----------------------------------------------------------------"
           echo "Publishing version ${{ steps.bump-version.outputs.version }} to GitHub Packages"
           set +e
-          mvn -B -ntp deploy -DskipTests 2>&1 | tee /tmp/deploy-output.txt
+          ./mvnw -B -ntp deploy -DskipTests 2>&1 | tee /tmp/deploy-output.txt
           DEPLOY_EXIT=${PIPESTATUS[0]}
           set -e
           if [ $DEPLOY_EXIT -ne 0 ]; then
@@ -165,7 +165,7 @@ jobs:
           echo "----------------------------------------------------------------"
           echo "Releasing version: ${{ steps.bump-version.outputs.version }}"
           echo "Running JReleaser full release"
-          mvn -B -ntp jreleaser:full-release \
+          ./mvnw -B -ntp jreleaser:full-release \
             -Djreleaser.config.file=jreleaser.yml
 
 
