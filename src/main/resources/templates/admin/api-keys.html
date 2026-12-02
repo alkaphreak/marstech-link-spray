@@ -114,7 +114,10 @@
                             </form>
                         </td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(apiKeys)}">
+                    <tr th:if="${apiKeysUnavailable}">
+                        <td colspan="6">API key list unavailable: copy the key above, then reload the page.</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(apiKeys) and apiKeysUnavailable != true}">
                         <td colspan="6">No API key created yet.</td>
                     </tr>
                     </tbody>

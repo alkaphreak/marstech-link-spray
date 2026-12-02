@@ -149,6 +149,33 @@ class AdminApiKeyViewControllerTest {
     }
 
     @Test
+    fun getViewShouldRenderEmptyListMessage() {
+        `when`(apiKeyService.listApiKeys()).thenReturn(emptyList())
+
+        mockMvc.perform(get("/admin/api-keys").with(httpBasic("admin", "test-admin-password")))
+            .andExpect(status().isOk)
+            .andExpect(content().string(containsString("No API key created yet.")))
+    }
+
+    @Test
+    fun regenerateSecretShouldStillRenderNewRawKeyWhenListingFails() {
+        `when`(apiKeyService.regenerateSecret("id1", "fp1"))
+            .thenReturn(ApiKeyCreationResult(apiKey = givenApiKey(), rawKey = "key123.n3wS3cr3t"))
+        `when`(apiKeyService.listApiKeys()).thenThrow(IllegalStateException("Mongo down"))
+
+        mockMvc.perform(
+            post("/admin/api-keys/id1/regenerate")
+                .with(csrf())
+                .with(httpBasic("admin", "test-admin-password"))
+                .param("secretFingerprint", "fp1")
+        )
+            .andExpect(status().isOk)
+            .andExpect(model().attribute("newRawKey", "key123.n3wS3cr3t"))
+            .andExpect(model().attribute("apiKeysUnavailable", true))
+            .andExpect(content().string(containsString("API key list unavailable")))
+    }
+
+    @Test
     fun regenerateSecretShouldAnswerBadRequestOnReplayedForm() {
         `when`(apiKeyService.regenerateSecret("id1", "stale"))
             .thenThrow(IllegalArgumentException("This secret was already regenerated: reload the API keys page"))

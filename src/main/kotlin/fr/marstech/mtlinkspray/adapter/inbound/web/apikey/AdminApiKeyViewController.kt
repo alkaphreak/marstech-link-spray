@@ -5,11 +5,13 @@ import fr.marstech.mtlinkspray.domain.apikey.ApiKeyCreationResult
 import fr.marstech.mtlinkspray.domain.apikey.ApiKeyService
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.constraints.NotBlank
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.ModelAndView
 
 private const val BASE_PATH = "/admin/api-keys"
+private val log = LoggerFactory.getLogger(AdminApiKeyViewController::class.java)
 
 /**
  * Admin page to manage API keys for client apps (MLS-203). Protected by HTTP Basic auth
@@ -52,10 +54,19 @@ class AdminApiKeyViewController(
         httpServletRequest: HttpServletRequest,
     ): ModelAndView = getViewWithNewKey(httpServletRequest, apiKeyService.regenerateSecret(id, secretFingerprint))
 
-    private fun getViewWithNewKey(httpServletRequest: HttpServletRequest, result: ApiKeyCreationResult): ModelAndView =
-        getView(httpServletRequest)
+    /**
+     * The new key is already persisted: a failing list read must not lose the only copy of the raw
+     * secret, since the fingerprint guard rejects a resubmitted form.
+     */
+    private fun getViewWithNewKey(httpServletRequest: HttpServletRequest, result: ApiKeyCreationResult): ModelAndView {
+        val apiKeys = runCatching { apiKeyService.listApiKeys() }
+            .onFailure { log.error("API key list unavailable after creating or regenerating {}", result.apiKey.id, it) }
+        return getModelAndView(httpServletRequest)
+            .addObject("apiKeys", apiKeys.getOrDefault(emptyList()))
+            .addObject("apiKeysUnavailable", apiKeys.isFailure)
             .addObject("newRawKey", result.rawKey)
             .addObject("newKeyName", result.apiKey.name)
+    }
 
     override fun getModelAndView(): ModelAndView = getModelAndView(ADMIN_API_KEYS)
 
