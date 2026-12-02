@@ -28,7 +28,8 @@
             <div class="col">
                 <!-- Rendered with the page for the caller's own address, then by GET /ip/results (htmx, MLS-289) -->
                 <div id="ipInfo">
-                    <table class="table" th:fragment="info">
+                    <th:block th:fragment="info">
+                    <table class="table">
                         <thead>
                         <tr>
                             <th scope="col">Field</th>
@@ -64,6 +65,9 @@
                         </th:block>
                         </tbody>
                     </table>
+                    <!-- "My IP" (own): refresh the WebRTC button out of band, so its address follows a VPN change -->
+                    <th:block th:if="${own}"><button th:replace="~{:: webrtc(true)}"></button></th:block>
+                    </th:block>
                 </div>
 
                 <form class="mb-4" hx-get="/ip/results" hx-target="#ipInfo" id="ipForm">
@@ -82,7 +86,8 @@
                 <p>Asks Cloudflare's STUN server which addresses your browser exposes over WebRTC. Behind a VPN,
                     an address other than the one above means WebRTC bypasses the tunnel.</p>
                 <!-- data-http-ip: the caller's address as seen over HTTP, compared with the WebRTC ones by ip.js -->
-                <button class="btn btn-outline-primary" id="webrtcCheck" th:attr="data-http-ip=${info?.ip}"
+                <button class="btn btn-outline-primary" id="webrtcCheck" th:fragment="webrtc(oob)"
+                        th:attr="data-http-ip=${info?.ip},hx-swap-oob=${oob == true ? 'true' : null}"
                         th:disabled="${info == null}" type="button">
                     <i class="bi bi-shield-check"></i> Check WebRTC
                 </button>

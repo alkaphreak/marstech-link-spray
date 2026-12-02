@@ -45,8 +45,9 @@
                                required>
                     </div>
 
-                    <!-- Rendered with the page, then by GET /random/results (htmx, MLS-289); an error goes to #randomAlert only -->
-                    <div id="randomOutput">
+                    <!-- Rendered with the page, then by GET /random/results (htmx, MLS-289); an error goes to #randomAlert only.
+                         aria-live: values and retargeted errors are announced, as the old role=alert messages were -->
+                    <div aria-live="polite" id="randomOutput">
                         <th:block th:fragment="output">
                             <div class="mb-3">
                                 <label for="randomFormValue" class="form-label">Random Value</label>

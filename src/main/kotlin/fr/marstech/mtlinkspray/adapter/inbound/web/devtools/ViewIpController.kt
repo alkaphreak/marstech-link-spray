@@ -43,7 +43,9 @@ class ViewIpController(
     ): ModelAndView {
         response.setHeader(CACHE_CONTROL, NO_STORE)
         val model = lookup(ip?.trim(), request)
-        return ModelAndView("${IP.viewName} :: info", model).apply { if ("error" in model) status = BAD_REQUEST }
+        // own: "My IP" also refreshes the WebRTC button (address and state) out of band
+        return ModelAndView("${IP.viewName} :: info", model + ("own" to (ip == null)))
+            .apply { if ("error" in model) status = BAD_REQUEST }
     }
 
     private fun lookup(ip: String?, request: HttpServletRequest): Map<String, Any> {

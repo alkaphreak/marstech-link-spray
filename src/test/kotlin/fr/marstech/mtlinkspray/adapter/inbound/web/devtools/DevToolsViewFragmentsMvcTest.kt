@@ -99,6 +99,18 @@ class DevToolsViewFragmentsMvcTest {
     }
 
     @Test
+    fun shouldRenderDnsServiceParseErrorAsFragmentWith400() {
+        // Given: ":" passes the IP pattern but the service cannot parse it
+        whenever(dnsService.reverse(":")).thenThrow(IllegalArgumentException("Invalid IP address: :"))
+
+        // When / Then
+        mockMvc.perform(get("/dns/results").param("name", ":"))
+            .andExpect(status().isBadRequest)
+            .andExpect(content().string(containsString("Invalid IP address: :")))
+            .andExpect(content().string(containsString("dnsResultsTable")))
+    }
+
+    @Test
     fun shouldRenderOwnIpWithThePage() {
         // Given
         whenever(ipService.lookup("127.0.0.1")).thenReturn(IpInfo("127.0.0.1", 4, null, null, null, null, false))
@@ -108,6 +120,7 @@ class DevToolsViewFragmentsMvcTest {
             .andExpect(status().isOk)
             .andExpect(content().string(containsString("127.0.0.1 (IPv4)")))
             .andExpect(content().string(containsString("data-http-ip=\"127.0.0.1\"")))
+            .andExpect(content().string(not(containsString("hx-swap-oob"))))
     }
 
     @Test
@@ -121,6 +134,20 @@ class DevToolsViewFragmentsMvcTest {
             .andExpect(content().string(containsString("AS15169 Google")))
             .andExpect(content().string(containsString("United States (US)")))
             .andExpect(content().string(containsString("Likely (datacenter ASN)")))
+            .andExpect(content().string(not(containsString("hx-swap-oob"))))
+    }
+
+    @Test
+    fun shouldRefreshWebrtcButtonOutOfBandOnOwnIp() {
+        // Given
+        whenever(ipService.lookup("127.0.0.1")).thenReturn(IpInfo("127.0.0.1", 4, null, null, null, null, false))
+
+        // When / Then
+        mockMvc.perform(get("/ip/results"))
+            .andExpect(status().isOk)
+            .andExpect(content().string(containsString("id=\"webrtcCheck\"")))
+            .andExpect(content().string(containsString("hx-swap-oob=\"true\"")))
+            .andExpect(content().string(containsString("data-http-ip=\"127.0.0.1\"")))
     }
 
     @Test

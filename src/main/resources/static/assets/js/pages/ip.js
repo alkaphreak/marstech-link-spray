@@ -33,7 +33,7 @@ async function checkWebrtc() {
     }
     result.textContent = 'Checking...';
     const addresses = await webrtcAddresses();
-    const others = addresses.public.filter(a => a !== httpIp);
+    const others = addresses.public.filter(a => a !== httpIp());
     let verdict;
     if (others.length > 0) {
         verdict = 'WebRTC exposes another public address: ' + others.join(', ')
@@ -49,7 +49,13 @@ async function checkWebrtc() {
     result.textContent = verdict;
 }
 
-const webrtcButton = document.getElementById('webrtcCheck');
-// The caller's address over HTTP, rendered with the page (MLS-289)
-const httpIp = webrtcButton.dataset.httpIp ? canonical(webrtcButton.dataset.httpIp) : null;
-webrtcButton.addEventListener('click', checkWebrtc);
+// The caller's address over HTTP: rendered with the page, and replaced by "My IP" (htmx out-of-band swap, MLS-289),
+// so it is read at click time and the listener is delegated (the button element itself is replaced)
+function httpIp() {
+    const address = document.getElementById('webrtcCheck').dataset.httpIp;
+    return address ? canonical(address) : null;
+}
+
+document.addEventListener('click', e => {
+    if (e.target.closest('#webrtcCheck')) void checkWebrtc();
+});

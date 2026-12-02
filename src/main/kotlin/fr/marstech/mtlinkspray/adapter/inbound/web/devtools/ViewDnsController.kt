@@ -38,12 +38,17 @@ class ViewDnsController(
         violations.firstOrNull()?.let {
             return fragment.addObject("error", it.message).apply { status = BAD_REQUEST }
         }
-        return when {
-            reverse -> fragment.addObject("results", listOf(dnsService.reverse(query)))
-            mode == "propagation" -> dnsService.propagation(query, recordType).let {
-                fragment.addObject("results", it.results).addObject("note", propagationNote(it.complete, it.consistent))
+        // An input the pattern lets through but the service cannot parse (e.g. ":") is a 400 fragment, not JSON
+        return try {
+            when {
+                reverse -> fragment.addObject("results", listOf(dnsService.reverse(query)))
+                mode == "propagation" -> dnsService.propagation(query, recordType).let {
+                    fragment.addObject("results", it.results).addObject("note", propagationNote(it.complete, it.consistent))
+                }
+                else -> fragment.addObject("results", listOf(dnsService.lookup(query, recordType)))
             }
-            else -> fragment.addObject("results", listOf(dnsService.lookup(query, recordType)))
+        } catch (e: IllegalArgumentException) {
+            fragment.addObject("error", e.message ?: "Invalid name or IP").apply { status = BAD_REQUEST }
         }
     }
 
