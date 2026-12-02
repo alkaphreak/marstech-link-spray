@@ -26,14 +26,14 @@
     <div class="container">
         <div class="row align-items-center">
             <div class="col">
-                <form id="dnsForm">
+                <form hx-get="/dns/results" hx-target="#dnsResults" id="dnsForm">
                     <div class="mb-3">
                         <label class="form-label" for="dnsName">Domain name or IP (reverse lookup)</label>
-                        <input class="form-control" id="dnsName" placeholder="example.com" required type="text">
+                        <input class="form-control" id="dnsName" name="name" placeholder="example.com" required type="text">
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="dnsType">Record type</label>
-                        <select class="form-select" id="dnsType">
+                        <select class="form-select" id="dnsType" name="type">
                             <option>A</option>
                             <option>AAAA</option>
                             <option>MX</option>
@@ -42,30 +42,49 @@
                             <option>NS</option>
                         </select>
                     </div>
-                    <button class="btn btn-primary" id="dnsLookup" type="submit">
+                    <button class="btn btn-primary" id="dnsLookup" name="mode" type="submit" value="lookup">
                         <i class="bi bi-search"></i> Lookup
                     </button>
-                    <button class="btn btn-outline-primary" id="dnsPropagation" type="button">
+                    <button class="btn btn-outline-primary" id="dnsPropagation" name="mode" type="submit"
+                            value="propagation">
                         <i class="bi bi-globe"></i> Check propagation
                     </button>
                 </form>
-                <div class="mt-3" id="dnsAlert"></div>
 
-                <table class="table mt-4 d-none" id="dnsResults">
-                    <thead>
-                    <tr>
-                        <th scope="col">Resolver</th>
-                        <th scope="col">Records</th>
-                        <th scope="col">Time (ms)</th>
-                    </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-                <p class="d-none" id="dnsConsistency"></p>
+                <!-- Filled by GET /dns/results (htmx, MLS-289) -->
+                <div class="mt-4" id="dnsResults">
+                    <th:block th:fragment="results" th:if="${results != null or error != null}">
+                        <table class="table" id="dnsResultsTable">
+                            <thead>
+                            <tr>
+                                <th scope="col">Resolver</th>
+                                <th scope="col">Records</th>
+                                <th scope="col">Time (ms)</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${error}">
+                                <td>-</td>
+                                <td th:text="${error}">Name must be a valid domain name</td>
+                                <td></td>
+                            </tr>
+                            <tr th:each="result : ${results}">
+                                <td th:text="${result.resolver}">1.1.1.1</td>
+                                <td th:if="${result.error != null}" th:text="${result.error}"></td>
+                                <td th:if="${result.error == null and result.records.isEmpty()}">(no record)</td>
+                                <td th:if="${result.error == null and !result.records.isEmpty()}">
+                                    <div th:each="record : ${result.records}" th:text="${record}">93.184.215.14</div>
+                                </td>
+                                <td th:text="${result.timeMs}">12</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <p id="dnsConsistency" th:if="${note}" th:text="${note}">All resolvers agree.</p>
+                    </th:block>
+                </div>
             </div>
         </div>
     </div>
-    <script th:src="@{/assets/js/pages/dns.js}"></script>
 </section>
 
 </main>

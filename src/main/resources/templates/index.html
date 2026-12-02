@@ -18,6 +18,11 @@
     <!-- sol4.space: Bootstrap to Skin bridge -->
     <link href="../static/assets/css/sol4.css" rel="stylesheet" th:href="@{'/assets/css/sol4.css'}">
 
+    <!-- htmx 4 from the htmx.org webjar (MLS-289), versionless path resolved by webjars-locator-lite.
+         includeIndicatorCSS off: the indicator rules live in sol4.css -->
+    <meta content='{"includeIndicatorCSS": false}' name="htmx-config">
+    <script defer th:src="@{/webjars/htmx.org/dist/htmx.min.js}"></script>
+
     <link href="../static/assets/img/favicons/apple-touch-icon.png" rel="apple-touch-icon"
           sizes="180x180"
           th:href="@{'/assets/img/favicons/apple-touch-icon.png'}"/>
