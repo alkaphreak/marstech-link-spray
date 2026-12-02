@@ -20,8 +20,8 @@ class MongoApiKeyStore(
 
     override fun save(apiKey: ApiKey): ApiKey = repository.save(ApiKeyEntity.of(apiKey)).toDomain()
 
-    override fun updateSecretHash(id: String, secretHash: String): Boolean =
-        repository.findAndSetSecretHashById(id, secretHash) > 0
+    override fun updateSecretHash(id: String, expectedSecretHash: String, secretHash: String): Boolean =
+        repository.findAndSetSecretHashByIdAndSecretHash(id, expectedSecretHash, secretHash) > 0
 
     override fun updateEnabled(id: String, isEnabled: Boolean): Boolean =
         repository.findAndSetIsEnabledById(id, isEnabled) > 0

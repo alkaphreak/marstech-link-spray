@@ -203,10 +203,10 @@ class ApiKeyServiceTest {
         // Given
         val apiKey = givenApiKey()
         `when`(apiKeyStore.findById("id1")).thenReturn(apiKey)
-        `when`(apiKeyStore.updateSecretHash(eq("id1"), org.mockito.kotlin.any())).thenReturn(true)
+        `when`(apiKeyStore.updateSecretHash(eq("id1"), org.mockito.kotlin.any(), org.mockito.kotlin.any())).thenReturn(true)
 
         // When
-        val result = apiKeyService.regenerateSecret("id1")
+        val result = apiKeyService.regenerateSecret("id1", apiKey.secretFingerprint)
 
         // Then
         val (keyId, secret) = result.rawKey.split(".", limit = 2)
@@ -215,8 +215,25 @@ class ApiKeyServiceTest {
         `when`(apiKeyStore.findByKeyId("key123")).thenReturn(result.apiKey)
         assertEquals(ApiCaller(apiKeyId = "id1", namespace = apiKey.namespace), apiKeyService.resolve("key123.$secret"))
         assertThrows<IllegalAccessException> { apiKeyService.resolve("key123.s3cr3t") }
-        verify(apiKeyStore).updateSecretHash("id1", result.apiKey.secretHash)
+        verify(apiKeyStore).updateSecretHash("id1", apiKey.secretHash, result.apiKey.secretHash)
         verify(apiKeyStore, never()).save(org.mockito.kotlin.any())
+    }
+
+    @Test
+    fun regenerateSecretShouldRefuseStaleFingerprintWithoutRotating() {
+        `when`(apiKeyStore.findById("id1")).thenReturn(givenApiKey())
+
+        assertThrows<IllegalArgumentException> { apiKeyService.regenerateSecret("id1", "stale") }
+        verify(apiKeyStore, never()).updateSecretHash(org.mockito.kotlin.any(), org.mockito.kotlin.any(), org.mockito.kotlin.any())
+    }
+
+    @Test
+    fun regenerateSecretShouldRefuseWhenConcurrentRegenerationWon() {
+        val apiKey = givenApiKey()
+        `when`(apiKeyStore.findById("id1")).thenReturn(apiKey)
+        `when`(apiKeyStore.updateSecretHash(eq("id1"), eq(apiKey.secretHash), org.mockito.kotlin.any())).thenReturn(false)
+
+        assertThrows<IllegalArgumentException> { apiKeyService.regenerateSecret("id1", apiKey.secretFingerprint) }
     }
 
     @Test
@@ -224,7 +241,7 @@ class ApiKeyServiceTest {
         `when`(apiKeyStore.findById("unknown")).thenReturn(null)
 
         assertThrows<NoSuchElementException> {
-            apiKeyService.regenerateSecret("unknown")
+            apiKeyService.regenerateSecret("unknown", "fp")
         }
     }
 
@@ -263,10 +280,10 @@ class ApiKeyServiceTest {
         // Given
         val apiKey = givenApiKey()
         `when`(apiKeyStore.findById("id1")).thenReturn(apiKey)
-        `when`(apiKeyStore.updateSecretHash(eq("id1"), org.mockito.kotlin.any())).thenReturn(true)
+        `when`(apiKeyStore.updateSecretHash(eq("id1"), org.mockito.kotlin.any(), org.mockito.kotlin.any())).thenReturn(true)
 
         // When
-        val result = apiKeyService.regenerateSecret("id1")
+        val result = apiKeyService.regenerateSecret("id1", apiKey.secretFingerprint)
 
         // Then
         val secret = result.rawKey.substringAfter(".")

@@ -17,11 +17,14 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.context.ContextConfiguration
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.http.MediaType
+import fr.marstech.mtlinkspray.adapter.inbound.web.common.RootApiController
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
 
-@WebMvcTest(controllers = [AdminApiKeyViewController::class])
+// RootApiController: the error page layout reads @rootApiController.version
+@WebMvcTest(controllers = [AdminApiKeyViewController::class, RootApiController::class])
 @ContextConfiguration(classes = [MtLinkSprayApplication::class])
 @Import(SecurityConfig::class)
 class AdminApiKeyViewControllerTest {
@@ -58,20 +61,6 @@ class AdminApiKeyViewControllerTest {
     }
 
     @Test
-    fun getApiKeysShouldOfferCopyButtonForNewKey() {
-        `when`(apiKeyService.listApiKeys()).thenReturn(listOf(givenApiKey()))
-
-        mockMvc.perform(
-            get("/admin/api-keys")
-                .with(httpBasic("admin", "test-admin-password"))
-                .flashAttr("newRawKey", "key123.s3cr3t")
-        )
-            .andExpect(status().isOk)
-            .andExpect(content().string(containsString("data-key=\"key123.s3cr3t\"")))
-            .andExpect(content().string(containsString("/assets/js/mt-script.js")))
-    }
-
-    @Test
     fun postApiKeysShouldBeRejectedWithoutCsrfToken() {
         mockMvc.perform(
             post("/admin/api-keys")
@@ -83,10 +72,11 @@ class AdminApiKeyViewControllerTest {
     }
 
     @Test
-    fun postApiKeysShouldCreateKeyAndRedirectWithFlashAttributes() {
+    fun postApiKeysShouldCreateKeyAndRenderItWithoutRedirect() {
         val apiKey = givenApiKey()
         `when`(apiKeyService.createApiKey("Maeva App", "maeva-app-1"))
             .thenReturn(ApiKeyCreationResult(apiKey = apiKey, rawKey = "key123.s3cr3t"))
+        `when`(apiKeyService.listApiKeys()).thenReturn(listOf(apiKey))
 
         mockMvc.perform(
             post("/admin/api-keys")
@@ -95,10 +85,12 @@ class AdminApiKeyViewControllerTest {
                 .param("name", "Maeva App")
                 .param("namespace", "maeva-app-1")
         )
-            .andExpect(status().is3xxRedirection)
-            .andExpect(redirectedUrl("/admin/api-keys"))
-            .andExpect(flash().attribute("newRawKey", "key123.s3cr3t"))
-            .andExpect(flash().attribute("newKeyName", "Maeva App"))
+            .andExpect(status().isOk)
+            .andExpect(view().name("admin/api-keys"))
+            .andExpect(model().attribute("newKeyName", "Maeva App"))
+            .andExpect(content().string(containsString("data-key=\"key123.s3cr3t\"")))
+            .andExpect(content().string(containsString("data-replace-url=\"/admin/api-keys\"")))
+            .andExpect(content().string(containsString("/assets/js/mt-script.js")))
     }
 
     @Test
@@ -138,21 +130,66 @@ class AdminApiKeyViewControllerTest {
     }
 
     @Test
-    fun regenerateSecretShouldRedirectWithNewRawKey() {
+    fun regenerateSecretShouldRenderNewRawKeyWithoutRedirect() {
         // Given
-        `when`(apiKeyService.regenerateSecret("id1"))
+        `when`(apiKeyService.regenerateSecret("id1", "fp1"))
             .thenReturn(ApiKeyCreationResult(apiKey = givenApiKey(), rawKey = "key123.n3wS3cr3t"))
+        `when`(apiKeyService.listApiKeys()).thenReturn(listOf(givenApiKey()))
 
         // When / Then
         mockMvc.perform(
             post("/admin/api-keys/id1/regenerate")
                 .with(csrf())
                 .with(httpBasic("admin", "test-admin-password"))
+                .param("secretFingerprint", "fp1")
         )
-            .andExpect(status().is3xxRedirection)
-            .andExpect(redirectedUrl("/admin/api-keys"))
-            .andExpect(flash().attribute("newRawKey", "key123.n3wS3cr3t"))
-            .andExpect(flash().attribute("newKeyName", "Maeva App"))
+            .andExpect(status().isOk)
+            .andExpect(model().attribute("newRawKey", "key123.n3wS3cr3t"))
+            .andExpect(model().attribute("newKeyName", "Maeva App"))
+    }
+
+    @Test
+    fun getViewShouldRenderEmptyListMessage() {
+        `when`(apiKeyService.listApiKeys()).thenReturn(emptyList())
+
+        mockMvc.perform(get("/admin/api-keys").with(httpBasic("admin", "test-admin-password")))
+            .andExpect(status().isOk)
+            .andExpect(content().string(containsString("No API key created yet.")))
+    }
+
+    @Test
+    fun regenerateSecretShouldStillRenderNewRawKeyWhenListingFails() {
+        `when`(apiKeyService.regenerateSecret("id1", "fp1"))
+            .thenReturn(ApiKeyCreationResult(apiKey = givenApiKey(), rawKey = "key123.n3wS3cr3t"))
+        `when`(apiKeyService.listApiKeys()).thenThrow(IllegalStateException("Mongo down"))
+
+        mockMvc.perform(
+            post("/admin/api-keys/id1/regenerate")
+                .with(csrf())
+                .with(httpBasic("admin", "test-admin-password"))
+                .param("secretFingerprint", "fp1")
+        )
+            .andExpect(status().isOk)
+            .andExpect(model().attribute("newRawKey", "key123.n3wS3cr3t"))
+            .andExpect(model().attribute("apiKeysUnavailable", true))
+            .andExpect(content().string(containsString("API key list unavailable")))
+    }
+
+    @Test
+    fun regenerateSecretShouldAnswerBadRequestOnReplayedForm() {
+        `when`(apiKeyService.regenerateSecret("id1", "stale"))
+            .thenThrow(IllegalArgumentException("This secret was already regenerated: reload the API keys page"))
+
+        mockMvc.perform(
+            post("/admin/api-keys/id1/regenerate")
+                .with(csrf())
+                .with(httpBasic("admin", "test-admin-password"))
+                .param("secretFingerprint", "stale")
+                .accept(MediaType.TEXT_HTML)
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(view().name("error"))
+            .andExpect(model().attribute("errorMessage", "This secret was already regenerated: reload the API keys page"))
     }
 
     @Test
@@ -168,5 +205,6 @@ class AdminApiKeyViewControllerTest {
         mockMvc.perform(get("/admin/api-keys").with(httpBasic("admin", "test-admin-password")))
             .andExpect(status().isOk)
             .andExpect(content().string(containsString("/admin/api-keys/id1/regenerate")))
+            .andExpect(content().string(containsString("value=\"${givenApiKey().secretFingerprint}\"")))
     }
 }

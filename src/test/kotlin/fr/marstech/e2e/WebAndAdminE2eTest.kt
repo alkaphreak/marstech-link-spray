@@ -80,6 +80,25 @@ internal class WebAndAdminE2eTest : E2eTest() {
     }
 
     @Test
+    fun shouldKeepAdminCsrfTokenInCookieNotSession() {
+        // Given an admin opening a form page
+        val page = Admin().get("/admin/api-keys")
+
+        // Then the token comes as a cookie, with no HTTP session that a second instance would not know
+        val cookies = page.headers().allValues("set-cookie")
+        assertTrue(cookies.any { it.startsWith("XSRF-TOKEN=") }, cookies.toString())
+        assertTrue(cookies.none { it.startsWith("JSESSIONID=") }, cookies.toString())
+    }
+
+    @Test
+    fun shouldNotOpenSessionOnUnauthenticatedAdminHit() {
+        val page = get("/admin/api-keys")
+
+        assertEquals(401, page.statusCode())
+        assertTrue(page.headers().allValues("set-cookie").none { it.startsWith("JSESSIONID=") })
+    }
+
+    @Test
     fun shouldChangeKeyRightsThroughAdminLifecycle() {
         val admin = Admin()
         val namespace = "admin-${UUID.randomUUID()}"
@@ -91,16 +110,25 @@ internal class WebAndAdminE2eTest : E2eTest() {
         val row = Jsoup.parse(admin.get("/admin/api-keys").body())
             .select("tr").first { tr -> tr.select("td").any { it.text() == namespace } }
         val toggle = row.selectFirst("form[action$=/toggle]")!!.attr("action")
-        val regenerate = row.selectFirst("form[action$=/regenerate]")!!.attr("action")
+        val regenerateForm = row.selectFirst("form[action$=/regenerate]")!!
+        val regenerate = regenerateForm.attr("action")
+        val regenerateFields = listOf("secretFingerprint" to regenerateForm.selectFirst("input[name=secretFingerprint]")!!.attr("value"))
 
         assertEquals(302, admin.post(toggle, listOf("isEnabled" to "false")).statusCode())
         assertEquals(401, works(rawKey))
         assertEquals(302, admin.post(toggle, listOf("isEnabled" to "true")).statusCode())
         assertEquals(200, works(rawKey))
 
-        assertEquals(302, admin.post(regenerate, emptyList()).statusCode())
-        val newKey = Jsoup.parse(admin.get("/admin/api-keys").body()).selectFirst("pre")!!.text()
+        val regenerated = admin.post(regenerate, regenerateFields)
+        assertEquals(200, regenerated.statusCode())
+        val newKey = Jsoup.parse(regenerated.body()).selectFirst("pre")!!.text()
         assertEquals(401, works(rawKey))
+        assertEquals(200, works(newKey))
+
+        // A replayed form (F5 on the result page) leaves the key just shown working
+        val replayed = admin.post(regenerate, regenerateFields)
+        assertEquals(400, replayed.statusCode())
+        assertTrue(Jsoup.parse(replayed.body()).select("pre").isEmpty())
         assertEquals(200, works(newKey))
 
         // Namespace taken
