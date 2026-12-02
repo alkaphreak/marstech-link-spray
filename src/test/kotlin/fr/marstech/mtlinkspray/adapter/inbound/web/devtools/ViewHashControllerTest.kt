@@ -37,6 +37,13 @@ class ViewHashControllerTest {
     }
 
     @Test
+    fun shouldKeepLeadingNewlineThroughTextareaRendering() {
+        val result = controller.hash("\nabc", null)
+        assertEquals("\n\nabc", result.model["text"])
+        assertEquals(HashResponse.of("\nabc"), result.model["hashes"])
+    }
+
+    @Test
     fun shouldShowErrorWhenTextTooLong() {
         val result = controller.hash("a".repeat(HashRequest.MAX_TEXT_LENGTH + 1), null)
         assertTrue(result.model.containsKey("error"))

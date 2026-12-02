@@ -28,7 +28,8 @@ class ViewHashController : ThymeleafViewControllerInterface {
         @RequestParam(required = false) expected: String?,
     ): ModelAndView {
         val normalized = text.replace("\r\n", "\n")
-        val view = getModelAndView().addObject("text", normalized)
+        // HTML drops the first LF right after <textarea>: a sacrificial one keeps a leading newline on resubmit
+        val view = getModelAndView().addObject("text", "\n$normalized")
         if (normalized.length > HashRequest.MAX_TEXT_LENGTH) {
             return view.addObject("error", "Text must not exceed ${HashRequest.MAX_TEXT_LENGTH} characters")
         }
