@@ -10,8 +10,10 @@ if [[ ! "$BUMP_TYPE" =~ ^(major|minor|patch)$ ]]; then
     exit 1
 fi
 
+MVNW="$(cd "$(dirname "$0")/.." && pwd)/mvnw"
+
 # Get current version
-CURRENT=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout | sed 's/-SNAPSHOT//')
+CURRENT=$("$MVNW" help:evaluate -Dexpression=project.version -q -DforceStdout | sed 's/-SNAPSHOT//')
 echo "Current version: $CURRENT"
 
 # Parse version
@@ -37,7 +39,7 @@ NEW_VERSION="$major.$minor.$patch"
 echo "New version: $NEW_VERSION"
 
 # Update pom.xml
-mvn versions:set -DnewVersion="$NEW_VERSION" -DgenerateBackupPoms=false
+"$MVNW" versions:set -DnewVersion="$NEW_VERSION" -DgenerateBackupPoms=false
 
 echo "Version bumped to $NEW_VERSION"
 echo "Run 'git add pom.xml && git commit -m \"chore: bump version to $NEW_VERSION\"' to commit"
