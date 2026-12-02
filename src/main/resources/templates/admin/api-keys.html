@@ -28,7 +28,7 @@
     <div class="container">
 
         <!-- One-time display of a newly created raw API key -->
-        <div class="row" th:if="${newRawKey}">
+        <div class="row" data-replace-url="/admin/api-keys" th:if="${newRawKey}">
             <div class="col">
                 <div class="alert alert-warning" role="alert">
                     <strong>New API key for <span th:text="${newKeyName}">app name</span>.</strong>
@@ -109,6 +109,7 @@
                             <form method="post"
                                   data-confirm="Regenerate this secret? The current key stops working immediately."
                                   th:action="@{'/admin/api-keys/' + ${apiKey.id} + '/regenerate'}">
+                                <input name="secretFingerprint" th:value="${apiKey.secretFingerprint}" type="hidden"/>
                                 <button class="btn btn-sm btn-outline-danger" type="submit">Regenerate secret</button>
                             </form>
                         </td>

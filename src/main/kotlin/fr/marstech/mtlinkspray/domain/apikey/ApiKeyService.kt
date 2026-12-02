@@ -84,13 +84,17 @@ class ApiKeyService(
 
     /**
      * Replaces the secret of an existing API key, keeping its keyId and namespace: the previous
-     * secret stops working at once. Throws [NoSuchElementException] if not found.
+     * secret stops working at once. Throws [NoSuchElementException] if not found, and
+     * [IllegalArgumentException] when [expectedFingerprint] no longer matches the current secret:
+     * the form was submitted twice, the first submission already replaced it (MLS-285).
      */
-    fun regenerateSecret(id: String): ApiKeyCreationResult {
+    fun regenerateSecret(id: String, expectedFingerprint: String): ApiKeyCreationResult {
         val apiKey = apiKeyStore.findById(id) ?: throw notFound(id)
+        require(apiKey.secretFingerprint == expectedFingerprint) { ALREADY_REGENERATED }
         val secret = generateSecret()
         val secretHash = passwordHasher.hash(secret)
-        if (!apiKeyStore.updateSecretHash(id, secretHash)) throw notFound(id)
+        // A concurrent regeneration (double submit) wins the compare-and-set, this one is refused
+        require(apiKeyStore.updateSecretHash(id, apiKey.secretHash, secretHash)) { ALREADY_REGENERATED }
         log.info("API key secret regenerated: id={}, keyId={}, namespace={}", id, apiKey.keyId, apiKey.namespace.forLog())
         return ApiKeyCreationResult(apiKey = apiKey.copy(secretHash = secretHash), rawKey = "${apiKey.keyId}.$secret")
     }
@@ -106,6 +110,7 @@ class ApiKeyService(
         (1..SECRET_LENGTH).map { SECRET_CHARSET[secureRandom.nextInt(SECRET_CHARSET.length)] }.joinToString("")
 
     companion object {
+        private const val ALREADY_REGENERATED = "This secret was already regenerated: reload the API keys page"
         private val log = LoggerFactory.getLogger(ApiKeyService::class.java)
         private const val SECRET_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
         private const val SECRET_LENGTH = 32

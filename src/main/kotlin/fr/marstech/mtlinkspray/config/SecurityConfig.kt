@@ -10,6 +10,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.provisioning.InMemoryUserDetailsManager
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher
 
@@ -20,6 +21,8 @@ import org.springframework.security.web.util.matcher.NegatedRequestMatcher
  * cached the Basic credentials could otherwise be driven cross-site to create or toggle API keys.
  * The admin forms use th:action, so Spring Security injects the token automatically. The public
  * forms (spray, paste, dashboard, ...) are unauthenticated and carry no token, so they stay exempt.
+ * The token lives in a cookie, not the HTTP session, so a form served by one public instance posts
+ * fine to another behind the load balancer (ADR 0008 step E, MLS-285).
  */
 @Configuration
 @EnableWebSecurity
@@ -31,12 +34,18 @@ class SecurityConfig(
     @Bean
     fun filterChain(http: HttpSecurity): SecurityFilterChain {
         http
-            .csrf { it.ignoringRequestMatchers(NegatedRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher("/admin/**"))) }
+            .csrf {
+                it.csrfTokenRepository(CookieCsrfTokenRepository())
+                    .ignoringRequestMatchers(NegatedRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher("/admin/**")))
+            }
             .authorizeHttpRequests {
                 it.requestMatchers("/admin/**").authenticated()
                 it.anyRequest().permitAll()
             }
             .httpBasic { }
+            // The default request cache opens an HTTP session on every unauthenticated /admin hit,
+            // which a second instance would not share; HTTP Basic never reads it back (MLS-285)
+            .requestCache { it.disable() }
             .headers { it.contentSecurityPolicy { csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY) } }
         return http.build()
     }
