@@ -63,7 +63,7 @@ jobs:
           fi
           echo "Using sonar-maven-plugin version ${SONAR_MAVEN_PLUGIN_VERSION}"
           echo "Using Maven threads: ${MAVEN_THREADS}"
-          mvn -B -T ${MAVEN_THREADS} clean verify jacoco:report \
+          ./mvnw -B -T ${MAVEN_THREADS} clean verify jacoco:report \
             org.sonarsource.scanner.maven:sonar-maven-plugin:${SONAR_MAVEN_PLUGIN_VERSION}:sonar \
             -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
             -Dsonar.organization=${SONAR_ORGANIZATION} \

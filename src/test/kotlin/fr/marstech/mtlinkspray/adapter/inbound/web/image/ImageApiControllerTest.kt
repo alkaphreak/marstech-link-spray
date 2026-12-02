@@ -100,7 +100,7 @@ class ImageApiControllerTest {
             .file(file)
             .header("X-Api-Key", "key123.secret")
             .let(mockMvc::perform)
-            .andExpect(status().isPayloadTooLarge)
+            .andExpect(status().isContentTooLarge)
             .andExpect(jsonPath("$.message").value("File exceeds the maximum upload size of 25 MB"))
     }
 

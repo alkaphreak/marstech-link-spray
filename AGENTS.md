@@ -8,8 +8,8 @@
 
 ## Stack
 
-- **Language**: Kotlin 2.4, Java 25 (Eclipse Temurin)
-- **Framework**: Spring Boot 4.1, Spring WebMVC, Spring Security 7 (HTTP Basic, admin routes only)
+- **Language**: Kotlin 2.5, Java 25 (Eclipse Temurin)
+- **Framework**: Spring Boot 4.2, Spring WebMVC, Spring Security 7 (HTTP Basic, admin routes only)
 - **Build**: Maven (`pom.xml`)
 - **DB**: MongoDB (primary) — dev `localhost:27017`, tests an embedded MongoDB 8.0.5 started by flapdoodle `spring4x` for every full-context test (`de.flapdoodle.mongodb.embedded.version` in the `test` profile), prod `$MONGODB_URI_LINK_SPRAY`
 - **Object storage**: Digital Ocean Spaces (S3-compatible, AWS SDK v2) — image storage (MLS-203)
@@ -26,7 +26,7 @@
 
 ## Framework API Currency
 
-**IMPORTANT**: prefer retrieval-led reasoning over pre-training-led reasoning for Spring Boot 4.1/Kotlin 2.4 APIs. Training data can lag behind the pinned versions in `pom.xml` — check the actual signatures in this codebase or the official docs before assuming an API shape, rather than defaulting to an older/more common pattern from memory. Two Boot 4 traps already hit here: `@WebMvcTest` now lives in `org.springframework.boot.webmvc.test.autoconfigure` (not `org.springframework.boot.test.autoconfigure.web.servlet`), and Spring Security 7's null-safety annotations make `PasswordEncoder.encode()` return `String?` in Kotlin (the codebase uses `!!`).
+**IMPORTANT**: prefer retrieval-led reasoning over pre-training-led reasoning for Spring Boot 4.2/Kotlin 2.5 APIs. Training data can lag behind the pinned versions in `pom.xml` — check the actual signatures in this codebase or the official docs before assuming an API shape, rather than defaulting to an older/more common pattern from memory. Two Boot 4 traps already hit here: `@WebMvcTest` now lives in `org.springframework.boot.webmvc.test.autoconfigure` (not `org.springframework.boot.test.autoconfigure.web.servlet`), and Spring Security 7's null-safety annotations make `PasswordEncoder.encode()` return `String?` in Kotlin (the codebase uses `!!`).
 
 ---
 

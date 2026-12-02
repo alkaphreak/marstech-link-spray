@@ -122,7 +122,7 @@ class OcrApiControllerTest {
         givenFailure(PayloadTooLargeException("too large"))
 
         // When / Then
-        mockMvc.perform(givenRequest()).andExpect(status().isPayloadTooLarge)
+        mockMvc.perform(givenRequest()).andExpect(status().isContentTooLarge)
     }
 
     @Test

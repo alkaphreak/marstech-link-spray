@@ -152,10 +152,10 @@ This project uses [SDKMan](https://sdkman.io/) to manage SDK versions consistent
 A `.sdkmanrc` file at the project root pins the exact versions used:
 
 ```properties
-java=21.0.11-tem
-maven=3.9.15
-kotlin=2.3.21
-springboot=3.5.14
+java=25.0.5.1+2-tem
+maven=3.10.2
+kotlin=2.5.0
+springboot=4.2.0
 ```
 
 ### Enable automatic SDK switching
@@ -175,7 +175,7 @@ springboot=3.5.14
     ```bash
     cd marstech-link-spray
     # SDKMan applies .sdkmanrc automatically
-    java -version  # Should show Java 21 (Temurin)
+    java -version  # Should show Java 25 (Temurin)
     ```
 
 4. To apply manually without auto-env:

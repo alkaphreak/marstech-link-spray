@@ -91,7 +91,7 @@ class DigitalOceanSpacesImageStorageTest {
             { unconfigured.download("ns/2026/11/x.jpg") },
             { unconfigured.delete("ns/2026/11/x.jpg") },
         ).forEach { call ->
-            assertEquals(503, assertThrows<ResponseStatusException> { call() }.statusCode.value())
+            assertEquals(503, assertThrows<ResponseStatusException> { val _ = call() }.statusCode.value())
         }
     }
 }

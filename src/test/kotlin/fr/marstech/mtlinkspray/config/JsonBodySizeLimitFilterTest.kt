@@ -116,7 +116,7 @@ class JsonBodySizeLimitFilterTest {
             contentType = APPLICATION_JSON_VALUE
             setContent(ByteArray(LIMIT.toInt() * 4) { 'a'.code.toByte() })
         }
-        val chain = FilterChain { req, _ -> while (req.inputStream.read() >= 0) Unit }
+        val chain = FilterChain { req, _ -> while (req.inputStream.read() >= 0) { /* drain */ } }
 
         assertThrows<PayloadTooLargeException> { filter.doFilter(request, MockHttpServletResponse(), chain) }
     }

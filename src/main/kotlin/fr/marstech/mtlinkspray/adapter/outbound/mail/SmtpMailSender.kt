@@ -15,7 +15,7 @@ class SmtpMailSender(
     private val mailSender: JavaMailSender,
     @param:Value($$"${mt.link-spray.notification.mail.receiver:}") private val receiver: String,
     @param:Value($$"${mt.link-spray.notification.mail.sender:}") private val sender: String,
-    @param:Value($$"${spring.mail.username:}") smtpUser: String,
+    @Value($$"${spring.mail.username:}") smtpUser: String,
 ) : MailPort {
 
     private val enabled = smtpUser.isNotBlank()

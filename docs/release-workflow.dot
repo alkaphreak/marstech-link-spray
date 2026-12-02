@@ -69,7 +69,7 @@ digraph ReleaseWorkflow {
 
     // Setup Java
     setup_java [
-        label="☕ Setup Java 21\nTemurin Distribution\n+ Maven Cache"
+        label="☕ Setup Java 25\nTemurin Distribution\n+ Maven Cache"
         shape=box
         fillcolor="#fff3cd"
         style="filled,rounded"

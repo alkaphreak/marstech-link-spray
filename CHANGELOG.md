@@ -24,6 +24,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (ADR 0008 step B, MLS-283). Setting the NATS credentials makes cron depend on Synadia (NATS down, no job runs):
   set them only once a second instance runs
 
+### Changed
+
+- Build on Kotlin 2.5.0 (from 2.4.21) and Maven 3.10.2 through the Apache Maven Wrapper 3.3.4, script-only
+  (the old Takari wrapper jar is gone), used by CI and the release workflow; `.sdkmanrc` on Temurin 25.0.5.1 (MLS-287)
+
 ### Fixed
 
 - The abuse report mail is readable: report ID, date with its time zone, reporter IP and description on their own
