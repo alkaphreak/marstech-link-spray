@@ -18,6 +18,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import fr.marstech.mtlinkspray.config.SecurityConfig
@@ -66,6 +67,7 @@ internal class ViewRenderingTest {
         "/sleep, sleepForm",
         "/cron, cronKeyForm",
         "/uuid, uuid-value",
+        "/hash, hashForm",
         "/shortener, input-link",
         "/dashboard, input-dashboard-name",
         "/abuse, inputAbuseDecsription",
@@ -78,6 +80,18 @@ internal class ViewRenderingTest {
             .andExpect(content().string(containsString("id=\"$elementId\"")))
             .andExpect(header().string("Content-Security-Policy", SecurityConfig.CONTENT_SECURITY_POLICY))
             .andExpect(header().doesNotExist("Content-Security-Policy-Report-Only"))
+    }
+
+    @Test
+    fun shouldRenderHashResultAndComparison() {
+        // Given / When / Then: the POST branches of hash.html (MLS-106)
+        mockMvc.perform(post("/hash").param("text", "abc").param("expected", "900150983cd24fb0d6963f7d28e17f72"))
+            .andExpect(status().isOk)
+            .andExpect(content().string(containsString("id=\"hash-match\"")))
+            .andExpect(content().string(containsString("id=\"hash-sha512\"")))
+        mockMvc.perform(post("/hash").param("text", "a".repeat(100_001)))
+            .andExpect(status().isOk)
+            .andExpect(content().string(containsString("id=\"hash-error\"")))
     }
 
     @Test
