@@ -29,6 +29,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The DNS, IP, sleep and random pages get their results as server-rendered fragments through htmx 4 instead of
   page scripts calling the JSON API; the JSON API is unchanged. A shared sleep link (`/sleep?wakeAt=07:00`) now
   renders with its results, and the IP page shows your own address without waiting for a script (MLS-289)
+- The OCR page posts the file to `POST /ocr/results` (multipart, htmx 4) and gets the text as a fragment, with the
+  same anonymous quota and one-job-at-a-time limit as `POST /api/ocr`, which is unchanged (MLS-289)
 - Build on Kotlin 2.5.0 (from 2.4.21) and Maven 3.10.2 through the Apache Maven Wrapper 3.3.4, script-only
   (the old Takari wrapper jar is gone), used by CI and the release workflow; `.sdkmanrc` on Temurin 25.0.5.1 (MLS-287)
 

@@ -81,6 +81,20 @@ internal class FileToolsE2eTest : E2eTest() {
         assertEquals(401, postRaw("/api/ocr", png(), "image/png", mapOf("X-Api-Key" to "nope.nope")).statusCode())
     }
 
+    /** The OCR page's htmx route (MLS-289): multipart, anonymous, answered with a fragment. */
+    @Test
+    fun shouldRecognizeTextThroughTheOcrPageFragment() {
+        val (body, type) = multipart(png(), "scan.png", "image/png")
+        val result = send("POST", "/ocr/results?lang=eng", body, mapOf("Content-Type" to type))
+        assertEquals(200, result.statusCode(), result.body())
+        assertTrue("E2E OCR TEXT" in result.body() && "<html" !in result.body(), result.body())
+
+        val (bad, badType) = multipart("not an image".toByteArray(), "scan.png", "image/png")
+        assertEquals(400, send("POST", "/ocr/results", bad, mapOf("Content-Type" to badType)).statusCode())
+        // No oversized case here: past max-file-size, Tomcat resets the connection before any response, so the
+        // page checks the size before sending (ocr.js) and OcrViewFragmentMvcTest covers the 413 fragment
+    }
+
     @Test
     fun shouldCompressThroughTheEncoders() {
         val webp = sendBytes("POST", "/api/img/compress?format=webp",

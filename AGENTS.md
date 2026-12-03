@@ -77,7 +77,7 @@ src/main/kotlin/fr/marstech/mtlinkspray/
 - `AdminApiKeyViewController` → `ApiKeyService` → `ApiKeyStore` (`MongoApiKeyStore` → `ApiKeyRepository`) — admin page to create/list/enable-disable per-app API keys (`/admin/api-keys`, HTTP Basic protected)
 - `Md2PdfApiController` → `MarkdownToPdfService` — raw Markdown body to PDF, `X-Api-Key` (MLS-223)
 - `Pdf2MdApiController` → `PdfToMarkdownService` — raw PDF body to Markdown (PDFBox), `X-Api-Key` (MLS-196)
-- `OcrApiController` → `OcrService` — raw PNG/JPEG body, or a scanned PDF of one page rendered at 300 dpi (MLS-253), to text through a `tesseract` subprocess behind the `OcrEngine` port (`adapter/outbound/native/TesseractOcrEngine`, apt package in both Dockerfiles), one OCR at a time (503 when busy), anonymous per-IP quota lifted by `X-Api-Key` (429), web page `/ocr` (MLS-252)
+- `OcrApiController` → `OcrService` — raw PNG/JPEG body, or a scanned PDF of one page rendered at 300 dpi (MLS-253), to text through a `tesseract` subprocess behind the `OcrEngine` port (`adapter/outbound/native/TesseractOcrEngine`, apt package in both Dockerfiles), one OCR at a time (503 when busy), anonymous per-IP quota lifted by `X-Api-Key` (429), web page `/ocr` (MLS-252) posting multipart to `ViewOcrController` `POST /ocr/results`, which renders a fragment through the same `OcrService` (htmx, MLS-289)
 - `ImageCompressionApiController` → `ImageCompressionService` — `POST /api/img/compress`, raw PNG/JPEG body compressed or converted through `cwebp` (WebP) and `caesiumclt` (JPEG/PNG) subprocesses behind the `ImageEncoder` port (`adapter/outbound/native/NativeImageEncoder`, installed in both Dockerfiles, ADR 0002), sharing the `NativeWorkPermit` with OCR, pixel caps 8 MP WebP / 8 MP JPEG / 3 MP PNG, anonymous per-IP quota lifted by `X-Api-Key` (MLS-108)
 - `CronJobApiController` → `CronJobService` → `CronStore` (`MongoCronStore`, which also creates the lookup and TTL indexes), `CronSchedulerPort` (`SpringCronScheduler`) and `WebhookClient` (`JdkWebhookClient`) — cron jobs per `X-Api-Key` namespace (MLS-220, ADR 0003): HTTP webhook on a Spring 6-field cron (min 1 min), scheduled in memory by `SpringCronScheduler` and re-registered at `ApplicationReadyEvent` (`CronJobConfig`), runs in `cron_runs` (TTL `mt.link-spray.cron.run-retention-days`), one alert mail when consecutive failures reach the threshold; `CronJobValidator` rejects non-public targets (SSRF) at creation, on an update that changes the URL, and again at each run, redirects are not followed. Several instances share the schedule through the NATS lease (see **NATS** below); without NATS, one instance only, a second one runs every job twice
 - `ChecklistApiController` → `ChecklistService` → `ChecklistStore` (`MongoChecklistStore`, which also creates the namespace indexes) — checklist templates and instances per `X-Api-Key` namespace on `/api/checklists` (MLS-222, ADR 0005): an instance copies its template's items at creation and never resyncs; template replace carries the `version` read (`@Version`, stale -> 409 via `ConflictException`); item status is one atomic `updateFirst` with `arrayFilters`; progress `DONE / (total - SKIPPED)` computed, not stored; limits under `mt.link-spray.checklist.*`
@@ -188,10 +188,15 @@ See `.local/llm/README.md` for complete conventions.
   `hx-get` to a view route next to the page (`GET /<view>/results` on its `View*Controller`) and `hx-target`
   on its own element (htmx 4 does not inherit attributes); the route renders a `th:fragment` of the same page
   template, with the JSON API's validation (request DTO through the `Validator`, or the same service exception)
-  and a 400 fragment on error (htmx 4 swaps 4xx). Headers through `HtmxResponse` (`setReplaceUrl`,
-  `setRetarget`). No `hx-on` / `js:` (they need `Function()`, blocked by the CSP); htmx is loaded once in
-  `index.html :: html-head` from the `htmx.org` webjar, path in step with `htmx.version`. Pages migrated:
-  dns, ip (WebRTC check stays JS), sleep, random; ocr, qr and cron still use `fetch()`
+  and a 400 fragment on error. An upload posts `hx-post` + `hx-encoding="multipart/form-data"` (`POST /ocr/results`)
+  and maps every domain error to the fragment with its status (413, 429 + `Retry-After`, 503). htmx 4 swaps every
+  status but 204/304, so an error the route leaves to `GlobalRestExceptionHandler` would show its JSON in the page:
+  the controller also has `@ExceptionHandler`s rendering the fragment (multipart is resolved lazily for that,
+  `spring.servlet.multipart.resolve-lazily`). Headers through `HtmxResponse` (`setReplaceUrl`, `setRetarget`).
+  No `hx-on` / `js:` (they need `Function()`, blocked by the CSP); htmx is loaded once in
+  `index.html :: html-head` from the `htmx.org` webjar, versionless path (`webjars-locator-lite`). Pages migrated:
+  dns, ip (WebRTC check stays JS), sleep, random, ocr (size check before sending stays JS); qr and cron still
+  use `fetch()`
 - **No Bootstrap, no CDN** (MLS-271): the UI is MarsTech-Skin (`static/assets/skin/`, synced from the
   MarsTech-Skin repo, never edited only here). The Bootstrap class names the markup still uses are
   re-implemented on the Skin tokens in `sol4.css`; a new such class needs a rule there
