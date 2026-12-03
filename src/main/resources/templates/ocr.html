@@ -27,14 +27,17 @@
     <div class="container">
         <div class="row align-items-center">
             <div class="col">
-                <form id="ocrForm">
+                <!-- htmx (MLS-289): multipart POST /ocr/results, the button disabled and #ocrBusy shown meanwhile -->
+                <form hx-disable="#ocrSubmit" hx-encoding="multipart/form-data" hx-indicator="#ocrBusy"
+                      hx-post="/ocr/results" hx-target="#ocrResult" id="ocrForm">
                     <div class="mb-3">
                         <label class="form-label" for="ocrFile">Image (PNG or JPEG) or PDF (1 page)</label>
-                        <input accept="image/png,image/jpeg,application/pdf" class="form-control" id="ocrFile" required type="file">
+                        <input accept="image/png,image/jpeg,application/pdf" class="form-control" id="ocrFile" name="file"
+                               required th:attr="data-max-bytes=${maxUploadBytes}" type="file">
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="ocrLang">Language</label>
-                        <select class="form-select" id="ocrLang">
+                        <select class="form-select" id="ocrLang" name="lang">
                             <option value="fra">French</option>
                             <option value="fra+eng">French and English</option>
                             <option value="eng">English</option>
@@ -45,13 +48,24 @@
                     </button>
                 </form>
 
-                <p class="mt-4 d-none" id="ocrStatus"></p>
-                <div class="mt-3 d-none" id="ocrOutput">
-                    <label class="form-label" for="ocrText">Text</label>
-                    <textarea class="form-control" id="ocrText" readonly rows="12"></textarea>
-                    <button class="btn btn-outline-primary mt-2" id="ocrCopy" type="button">
-                        <i class="bi bi-clipboard"></i> Copy
-                    </button>
+                <p class="mt-4 htmx-indicator" id="ocrBusy">Reading the image...</p>
+                <!-- Filled by POST /ocr/results (htmx, MLS-289); aria-live announces the status, as before -->
+                <div aria-live="polite" id="ocrResult">
+                    <th:block th:fragment="result">
+                        <!-- One status line for both outcomes: an error message, or the result summary -->
+                        <p class="mt-2" id="ocrStatus" th:if="${error != null or result != null}"
+                           th:text="${error ?: (#strings.isEmpty(result.text) ? 'No text found in this image.' : 'Done in ' + result.processingTimeMs + ' ms.')}">
+                            Done in 420 ms.</p>
+                        <th:block th:if="${result}">
+                            <div class="mt-3" id="ocrOutput">
+                                <label class="form-label" for="ocrText">Text</label>
+                                <textarea class="form-control" id="ocrText" readonly rows="12" th:text="${result.text}"></textarea>
+                                <button class="btn btn-outline-primary mt-2" id="ocrCopy" type="button">
+                                    <i class="bi bi-clipboard"></i> Copy
+                                </button>
+                            </div>
+                        </th:block>
+                    </th:block>
                 </div>
             </div>
         </div>
