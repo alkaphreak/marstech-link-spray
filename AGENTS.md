@@ -184,6 +184,14 @@ See `.local/llm/README.md` for complete conventions.
   `on*=` handler is a `data-*` attribute handled in `mt-script.js` (`data-copy-input`, `data-copy-key`,
   `data-reload`, `data-no-submit`, `data-confirm`). Build DOM with `textContent`, never `innerHTML`.
   `TemplateCspComplianceTest` fails the build otherwise
+- **htmx 4 for server calls from a page** (MLS-289, Marstech standard MARSTECH-977): the form carries
+  `hx-get` to a view route next to the page (`GET /<view>/results` on its `View*Controller`) and `hx-target`
+  on its own element (htmx 4 does not inherit attributes); the route renders a `th:fragment` of the same page
+  template, with the JSON API's validation (request DTO through the `Validator`, or the same service exception)
+  and a 400 fragment on error (htmx 4 swaps 4xx). Headers through `HtmxResponse` (`setReplaceUrl`,
+  `setRetarget`). No `hx-on` / `js:` (they need `Function()`, blocked by the CSP); htmx is loaded once in
+  `index.html :: html-head` from the `htmx.org` webjar, path in step with `htmx.version`. Pages migrated:
+  dns, ip (WebRTC check stays JS), sleep, random; ocr, qr and cron still use `fetch()`
 - **No Bootstrap, no CDN** (MLS-271): the UI is MarsTech-Skin (`static/assets/skin/`, synced from the
   MarsTech-Skin repo, never edited only here). The Bootstrap class names the markup still uses are
   re-implemented on the Skin tokens in `sol4.css`; a new such class needs a rule there

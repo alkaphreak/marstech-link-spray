@@ -26,32 +26,69 @@
     <div class="container">
         <div class="row align-items-center">
             <div class="col">
-                <table class="table" id="ipInfo">
-                    <thead>
-                    <tr>
-                        <th scope="col">Field</th>
-                        <th scope="col">Value</th>
-                    </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
+                <!-- Rendered with the page for the caller's own address, then by GET /ip/results (htmx, MLS-289) -->
+                <div id="ipInfo">
+                    <th:block th:fragment="info">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Field</th>
+                            <th scope="col">Value</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${error}">
+                            <th scope="row">Error</th>
+                            <td th:text="${error}">IP must be an IPv4 or IPv6 address</td>
+                        </tr>
+                        <th:block th:if="${info}">
+                            <tr>
+                                <th scope="row">IP</th>
+                                <td th:text="|${info.ip} (IPv${info.version})|">1.1.1.1 (IPv4)</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Network</th>
+                                <td th:text="${info.asn == null ? '-' : 'AS' + info.asn + (#strings.isEmpty(info.organization) ? '' : ' ' + info.organization)}">
+                                    AS13335 Cloudflare
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Country</th>
+                                <td th:text="${#strings.isEmpty(info.countryCode) ? '-' : (#strings.isEmpty(info.countryName) ? info.countryCode : info.countryName + ' (' + info.countryCode + ')')}">
+                                    Australia (AU)
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Hosting / VPN network</th>
+                                <td th:text="${info.datacenter ? 'Likely (datacenter ASN)' : 'Not detected'}">Not detected</td>
+                            </tr>
+                        </th:block>
+                        </tbody>
+                    </table>
+                    <!-- "My IP" (own): refresh the WebRTC button out of band, so its address follows a VPN change -->
+                    <th:block th:if="${own}"><button th:replace="~{:: webrtc(true)}"></button></th:block>
+                    </th:block>
+                </div>
 
-                <form class="mb-4" id="ipForm">
+                <form class="mb-4" hx-get="/ip/results" hx-target="#ipInfo" id="ipForm">
                     <div class="mb-3">
                         <label class="form-label" for="ipAddress">Look up another IP</label>
-                        <input class="form-control" id="ipAddress" placeholder="1.1.1.1" required type="text">
+                        <input class="form-control" id="ipAddress" name="ip" placeholder="1.1.1.1" required type="text">
                     </div>
                     <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Lookup</button>
-                    <button class="btn btn-outline-primary" id="ipMine" type="button">
+                    <button class="btn btn-outline-primary" hx-get="/ip/results" hx-target="#ipInfo" id="ipMine"
+                            type="button">
                         <i class="bi bi-person"></i> My IP
                     </button>
                 </form>
-                <div class="mb-4" id="ipAlert"></div>
 
                 <h5>WebRTC leak check</h5>
                 <p>Asks Cloudflare's STUN server which addresses your browser exposes over WebRTC. Behind a VPN,
                     an address other than the one above means WebRTC bypasses the tunnel.</p>
-                <button class="btn btn-outline-primary" disabled id="webrtcCheck" type="button">
+                <!-- data-http-ip: the caller's address as seen over HTTP, compared with the WebRTC ones by ip.js -->
+                <button class="btn btn-outline-primary" id="webrtcCheck" th:fragment="webrtc(oob)"
+                        th:attr="data-http-ip=${info?.ip},hx-swap-oob=${oob == true ? 'true' : null}"
+                        th:disabled="${info == null}" type="button">
                     <i class="bi bi-shield-check"></i> Check WebRTC
                 </button>
                 <p class="mt-3 d-none" id="webrtcResult"></p>

@@ -25,17 +25,20 @@ class SleepApiController {
     fun getSleep(
         @RequestParam(name = "wakeAt", required = false) wakeAt: String?,
         @RequestParam(name = "sleepAt", required = false) sleepAt: String?
-    ): SleepCycleResult {
-        require((wakeAt == null) != (sleepAt == null)) {
-            "Provide exactly one of wakeAt or sleepAt (HH:mm)"
-        }
-        return if (wakeAt != null) SleepCycles.bedtimes(parse(wakeAt))
-        else SleepCycles.wakeTimes(parse(sleepAt!!))
-    }
+    ): SleepCycleResult = sleepCycles(wakeAt, sleepAt)
+}
 
-    private fun parse(time: String): LocalTime = try {
-        LocalTime.parse(time, HH_MM)
-    } catch (_: DateTimeParseException) {
-        throw IllegalArgumentException("Time must be HH:mm, got '${time.take(10)}'")
+/** Shared with [ViewSleepController]: throws [IllegalArgumentException] with a readable message. */
+internal fun sleepCycles(wakeAt: String?, sleepAt: String?): SleepCycleResult {
+    require((wakeAt == null) != (sleepAt == null)) {
+        "Provide exactly one of wakeAt or sleepAt (HH:mm)"
     }
+    return if (wakeAt != null) SleepCycles.bedtimes(parseHhMm(wakeAt))
+    else SleepCycles.wakeTimes(parseHhMm(sleepAt!!))
+}
+
+private fun parseHhMm(time: String): LocalTime = try {
+    LocalTime.parse(time, HH_MM)
+} catch (_: DateTimeParseException) {
+    throw IllegalArgumentException("Time must be HH:mm, got '${time.take(10)}'")
 }

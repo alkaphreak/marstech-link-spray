@@ -1,52 +1,12 @@
-const baseUrl = '';
-const generateBtn = document.getElementById('generateBtn');
-const copyBtn = document.getElementById('copyBtn');
-const minInput = document.getElementById('randomFormMin');
-const maxInput = document.getElementById('randomFormMax');
-const valueInput = document.getElementById('randomFormValue');
-const randomAlert = document.getElementById('randomAlert');
-
-function showAlert(message, type = 'danger') {
-    randomAlert.replaceChildren();
-    appendAlert(message, type, randomAlert);
-}
-
-generateBtn.addEventListener('click', async () => {
-    const min = minInput.value;
-    const max = maxInput.value;
-
-    if (!max) {
-        showAlert('Max is required', 'warning');
-        return;
-    }
-
-    const url = `/api/random?${min ? `min=${encodeURIComponent(min)}&` : ''}max=${encodeURIComponent(max)}`;
-
+// The value comes from GET /random/results through htmx (MLS-289); only the Copy button is handled here.
+// The value input is re-rendered with each result: look it up at click time.
+document.getElementById('copyBtn').addEventListener('click', async () => {
+    const alert = document.getElementById('randomCopyAlert');
+    alert.replaceChildren();
     try {
-        const resp = await fetch(url, {headers: {'Accept': 'application/json'}});
-        if (!resp.ok) {
-            const err = await resp.json().catch(() => ({error: resp.statusText}));
-            showAlert(err.error || 'Request failed', 'warning');
-            return;
-        }
-
-        const data = await resp.json();
-        valueInput.value = data.value;
-        // update inputs to reflect effective min/max
-        minInput.value = data.min;
-        maxInput.value = data.max;
-        randomCopyValidation();
-        showAlert('Random value generated', 'success');
-    } catch (e) {
-        showAlert('Request failed: ' + (e.message || e), 'danger');
-    }
-});
-
-copyBtn.addEventListener('click', async () => {
-    try {
-        await navigator.clipboard.writeText(valueInput.value || '');
-        showAlert('Copied to clipboard', 'success');
-    } catch (e) {
-        showAlert('Copy failed', 'warning');
+        await navigator.clipboard.writeText(document.getElementById('randomFormValue').value || '');
+        appendAlert('Copied to clipboard', 'success', alert);
+    } catch {
+        appendAlert('Copy failed', 'warning', alert);
     }
 });

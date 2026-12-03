@@ -103,6 +103,42 @@ internal class DevToolsE2eTest : E2eTest() {
         assertEquals(400, get("/api/dns/propagation?name=example.com&type=BOGUS").statusCode())
     }
 
+    /** htmx fragments of the pages (MLS-289); the DNS success case needs outbound DNS, as shouldResolveDns. */
+    @Test
+    fun shouldServeHtmxFragments() {
+        val dns = get("/dns/results?name=example.com&type=A&mode=lookup")
+        assertEquals(200, dns.statusCode(), dns.body())
+        assertTrue("<html" !in dns.body() && "dnsResultsTable" in dns.body(), dns.body())
+        assertEquals(400, get("/dns/results?name=example.com&type=BOGUS").statusCode())
+
+        val ip = get("/ip/results?ip=8.8.8.8")
+        assertEquals(200, ip.statusCode(), ip.body())
+        assertTrue("8.8.8.8 (IPv4)" in ip.body(), ip.body())
+        assertEquals(400, get("/ip/results?ip=999.1.1.1").statusCode())
+
+        val sleep = get("/sleep/results?sleepMode=wakeAt&time=07:00")
+        assertEquals(200, sleep.statusCode(), sleep.body())
+        assertEquals("/sleep?wakeAt=07:00", sleep.headers().firstValue("HX-Replace-Url").orElse(null))
+        assertEquals(400, get("/sleep/results?sleepMode=wakeAt&time=7h").statusCode())
+
+        val random = get("/random/results?min=5&max=5")
+        assertEquals(200, random.statusCode(), random.body())
+        assertTrue("value=\"5\"" in random.body(), random.body())
+        val refused = get("/random/results?min=9&max=1")
+        assertEquals(400, refused.statusCode())
+        assertEquals("#randomAlert", refused.headers().firstValue("HX-Retarget").orElse(null))
+
+        assertEquals("no-store", get("/ip").headers().firstValue("Cache-Control").orElse(null))
+    }
+
+    /** The htmx script the pages load must resolve, or every htmx form silently stops working (MLS-289). */
+    @Test
+    fun shouldServeTheHtmxScriptThePagesReference() {
+        val src = Regex("src=\"(/webjars/htmx\\.org/[^\"]+)\"").find(get("/dns").body())?.groupValues?.get(1)
+        assertTrue(src != null, "no htmx script tag on /dns")
+        assertEquals(200, get(src!!).statusCode(), src)
+    }
+
     @Test
     fun shouldBuildSprays() {
         val plain = get("/api/spray?inputLinkList=${enc("https://a.example")}&inputLinkList=${enc("https://b.example")}")

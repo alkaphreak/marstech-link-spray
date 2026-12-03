@@ -57,6 +57,9 @@
         <timestamp>${maven.build.timestamp}</timestamp>
         <maven.build.timestamp.format>yyyyMMdd-HHmmss</maven.build.timestamp.format>
         <kotlin.version>2.5.0</kotlin.version>
+        <!-- htmx 4 (MLS-289): bump together with the script path in templates/index.html :: html-head -->
+        <htmx.version>4.0.2</htmx.version>
+        <htmx-spring-boot.version>6.0.1</htmx-spring-boot.version>
         <commonmark.version>0.33.0</commonmark.version>
         <!-- MLS-264 (Spring AI agent action) aligns on this version -->
         <spring-ai.version>2.1.0</spring-ai.version>
@@ -88,6 +91,21 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.wimdeblauwe</groupId>
+            <artifactId>htmx-spring-boot-thymeleaf</artifactId>
+            <version>${htmx-spring-boot.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>htmx.org</artifactId>
+            <version>${htmx.version}</version>
+        </dependency>
+        <dependency>
+            <!-- versionless /webjars/ paths, so a Dependabot bump of htmx.version needs no template change -->
+            <groupId>org.webjars</groupId>
+            <artifactId>webjars-locator-lite</artifactId>
         </dependency>
 
         <!--suppress VulnerableLibrariesLocal -->

@@ -1,57 +1,3 @@
-let httpIp = null;
-
-function row(label, value) {
-    const tr = document.createElement('tr');
-    const th = document.createElement('th');
-    th.scope = 'row';
-    th.textContent = label;
-    const td = document.createElement('td');
-    td.textContent = value ?? '-';
-    tr.append(th, td);
-    return tr;
-}
-
-function asnText(json) {
-    if (json.asn == null) {
-        return null;
-    }
-    return 'AS' + json.asn + (json.organization ? ' ' + json.organization : '');
-}
-
-function countryText(json) {
-    if (!json.countryCode) {
-        return null;
-    }
-    return json.countryName ? json.countryName + ' (' + json.countryCode + ')' : json.countryCode;
-}
-
-async function lookup(ip) {
-    const alert = document.getElementById('ipAlert');
-    alert.replaceChildren();
-    let response, json;
-    try {
-        response = await fetch(ip ? '/api/ip?ip=' + encodeURIComponent(ip) : '/api/ip');
-        json = await response.json();
-    } catch {
-        appendAlert('Lookup failed: network error or unexpected server response.', 'danger', alert);
-        return;
-    }
-    const body = document.querySelector('#ipInfo tbody');
-    if (!response.ok) {
-        body.replaceChildren(row('Error', json.fieldErrors?.[0]?.message ?? json.message ?? response.statusText));
-        return;
-    }
-    if (!ip) {
-        httpIp = canonical(json.ip);
-        document.getElementById('webrtcCheck').disabled = false;
-    }
-    body.replaceChildren(
-        row('IP', json.ip + ' (IPv' + json.version + ')'),
-        row('Network', asnText(json)),
-        row('Country', countryText(json)),
-        row('Hosting / VPN network', json.datacenter ? 'Likely (datacenter ASN)' : 'Not detected'));
-}
-
 // The API returns IPv6 expanded, ICE compressed: the URL parser normalizes both the same way
 const canonical = ip => ip.includes(':') ? new URL('https://[' + ip + ']').hostname.slice(1, -1) : ip;
 
@@ -87,7 +33,7 @@ async function checkWebrtc() {
     }
     result.textContent = 'Checking...';
     const addresses = await webrtcAddresses();
-    const others = addresses.public.filter(a => a !== httpIp);
+    const others = addresses.public.filter(a => a !== httpIp());
     let verdict;
     if (others.length > 0) {
         verdict = 'WebRTC exposes another public address: ' + others.join(', ')
@@ -103,10 +49,13 @@ async function checkWebrtc() {
     result.textContent = verdict;
 }
 
-document.getElementById('ipForm').addEventListener('submit', e => {
-    e.preventDefault();
-    void lookup(document.getElementById('ipAddress').value.trim());
+// The caller's address over HTTP: rendered with the page, and replaced by "My IP" (htmx out-of-band swap, MLS-289),
+// so it is read at click time and the listener is delegated (the button element itself is replaced)
+function httpIp() {
+    const address = document.getElementById('webrtcCheck').dataset.httpIp;
+    return address ? canonical(address) : null;
+}
+
+document.addEventListener('click', e => {
+    if (e.target.closest('#webrtcCheck')) void checkWebrtc();
 });
-document.getElementById('ipMine').addEventListener('click', () => lookup(null));
-document.getElementById('webrtcCheck').addEventListener('click', checkWebrtc);
-await lookup(null);
