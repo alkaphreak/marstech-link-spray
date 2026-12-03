@@ -52,11 +52,11 @@
                 <!-- Filled by POST /ocr/results (htmx, MLS-289); aria-live announces the status, as before -->
                 <div aria-live="polite" id="ocrResult">
                     <th:block th:fragment="result">
-                        <p class="mt-2" id="ocrStatus" th:if="${error}" th:text="${error}">Another OCR job is running</p>
+                        <!-- One status line for both outcomes: an error message, or the result summary -->
+                        <p class="mt-2" id="ocrStatus" th:if="${error != null or result != null}"
+                           th:text="${error ?: (#strings.isEmpty(result.text) ? 'No text found in this image.' : 'Done in ' + result.processingTimeMs + ' ms.')}">
+                            Done in 420 ms.</p>
                         <th:block th:if="${result}">
-                            <p class="mt-2" id="ocrStatus"
-                               th:text="${#strings.isEmpty(result.text) ? 'No text found in this image.' : 'Done in ' + result.processingTimeMs + ' ms.'}">
-                                Done in 420 ms.</p>
                             <div class="mt-3" id="ocrOutput">
                                 <label class="form-label" for="ocrText">Text</label>
                                 <textarea class="form-control" id="ocrText" readonly rows="12" th:text="${result.text}"></textarea>

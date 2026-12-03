@@ -82,8 +82,11 @@ class ViewOcrController(
     fun handleBrokenUpload(): ModelAndView =
         ModelAndView("${OCR.viewName} :: result").error(BAD_REQUEST, "The upload could not be read: send the file again")
 
-    @ExceptionHandler(RuntimeException::class)
-    fun handleUnexpected(e: RuntimeException): ModelAndView {
+    // Exception, not RuntimeException: the OCR engine and the upload stream also throw IOException and
+    // InterruptedException, which would otherwise reach the global JSON handler
+    @ExceptionHandler(Exception::class)
+    fun handleUnexpected(e: Exception): ModelAndView {
+        if (e is InterruptedException) Thread.currentThread().interrupt()
         log.error("OCR page request failed", e)
         return ModelAndView("${OCR.viewName} :: result").error(INTERNAL_SERVER_ERROR, "OCR failed, try again later")
     }

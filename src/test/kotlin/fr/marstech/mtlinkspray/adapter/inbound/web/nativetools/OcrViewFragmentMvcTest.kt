@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.web.multipart.MaxUploadSizeExceededException
 import org.springframework.web.multipart.MultipartException
+import java.io.IOException
 
 // MLS-289: the htmx fragment route of the OCR page
 // RootApiController: the full page layout reads @rootApiController.version
@@ -151,6 +152,18 @@ class OcrViewFragmentMvcTest {
             .andExpect(status().isInternalServerError)
             .andExpect(content().string(containsString("OCR failed, try again later")))
             .andExpect(content().string(not(containsString("boom"))))
+    }
+
+    @Test
+    fun shouldRenderCheckedExceptionAsFragmentWith500() {
+        // Given: the OCR engine's temp files throw a checked IOException (thenThrow refuses it on a Kotlin method)
+        whenever(ocrService.recognize(anyOrNull(), anyOrNull(), any(), eq("fra"))).thenAnswer { throw IOException("disk full") }
+
+        // When / Then
+        mockMvc.perform(multipart("/ocr/results").file(png))
+            .andExpect(status().isInternalServerError)
+            .andExpect(content().string(containsString("OCR failed, try again later")))
+            .andExpect(content().string(not(containsString("\"status\""))))
     }
 
     @Test
