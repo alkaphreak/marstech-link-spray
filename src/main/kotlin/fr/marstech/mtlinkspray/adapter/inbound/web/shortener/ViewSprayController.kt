@@ -33,8 +33,10 @@ class ViewSprayController(
     /** A spray is always shortened, so it needs an API key like any link (MLS-293): `/spray/open` lists sol4 short links only. */
     @PostMapping
     fun getLink(
-        @RequestParam inputLinkList: String, httpServletRequest: HttpServletRequest
-    ): ModelAndView = getShortenedSpray(inputLinkList, null, httpServletRequest)
+        @RequestParam inputLinkList: String,
+        @RequestParam(required = false) fp: String?,
+        httpServletRequest: HttpServletRequest
+    ): ModelAndView = getShortenedSpray(inputLinkList, fp, httpServletRequest)
 
     @PostMapping("/shorten")
     fun getShortenedSpray(
@@ -77,13 +79,13 @@ class ViewSprayController(
     override fun getModelAndView(): ModelAndView = getModelAndView(SPRAY)
 
     companion object {
-        private val SHORT_ID = Regex("/[A-Za-z0-9]+")
+        private val SHORT_ID = Regex("/[^/]+") // one path segment: ids may carry a configured prefix or charset
 
         /** True for `http(s)://<host>/<short id>` only: the links a spray made by [SprayService] holds. */
         @JvmStatic
         fun isShortLinkOf(host: String, link: String): Boolean = runCatching {
             val uri = URI(link)
-            uri.scheme?.lowercase() in setOf("http", "https") && uri.host.equals(host, ignoreCase = true) &&
+            uri.scheme?.lowercase() in setOf("http", "https") && uri.host.equals(host, ignoreCase = true) && uri.rawUserInfo == null &&
                 uri.rawPath.matches(SHORT_ID) && uri.rawQuery == null && uri.rawFragment == null
         }.getOrDefault(false)
     }

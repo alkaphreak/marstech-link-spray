@@ -37,7 +37,7 @@ class ViewSprayControllerTest {
         val request = MockHttpServletRequest()
         // MLS-293: the plain form shortens too
         whenever(sprayService.shortenAndSpray(any(), any(), any(), any())).thenReturn("http://localhost/abc123")
-        val result: ModelAndView = controller.getLink("https://example.com", request)
+        val result: ModelAndView = controller.getLink("https://example.com", null, request)
 
         assertEquals("spray", result.viewName)
         assertNotNull(result.model["linkList"])
@@ -51,7 +51,7 @@ class ViewSprayControllerTest {
         val request = MockHttpServletRequest()
 
         // When
-        val result: ModelAndView = controller.getLink("   ", request)
+        val result: ModelAndView = controller.getLink("   ", null, request)
 
         // Then
         assertEquals("spray", result.viewName)
@@ -64,17 +64,17 @@ class ViewSprayControllerTest {
     fun getSprayOpenShouldListOnlyThisHostsShortLinks() {
         val request = MockHttpServletRequest().apply { serverName = "sol4.app" }
         val sprayList = listOf(
-            "https://sol4.app/abc12", "http://SOL4.APP/Xy9", // this host's short links: kept
+            "https://sol4.app/abc12", "http://SOL4.APP/Xy9", "https://sol4.app/s-Ab_1", // this host's short links: kept
             "https://example.com", "https://sol4.space/abc12", "https://sol4.app/spray/open?spray=x",
-            "https://sol4.app/abc12?x=1", "javascript:alert(1)", "https://evil.example@sol4.app.evil/abc",
+            "https://sol4.app/abc12?x=1", "javascript:alert(1)", "https://evil.example@sol4.app.evil/abc", "https://evil.example@sol4.app/abc12",
         )
         val response = MockHttpServletResponse()
         val result: ModelAndView = controller.getSpray(sprayList, request, response)
 
         assertEquals("noindex, nofollow", response.getHeader("X-Robots-Tag"))
         assertEquals("spray", result.viewName)
-        assertEquals(listOf("https://sol4.app/abc12", "http://SOL4.APP/Xy9"), result.model["spray"])
-        assertEquals(6, result.model["sprayIgnored"])
+        assertEquals(listOf("https://sol4.app/abc12", "http://SOL4.APP/Xy9", "https://sol4.app/s-Ab_1"), result.model["spray"])
+        assertEquals(7, result.model["sprayIgnored"])
     }
 
     @Test
