@@ -7,13 +7,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Changed
-
-- Creating a short link, a shortened spray, a paste or a dashboard needs a valid API key, API and form alike: the
-  `X-Api-Key` header, or the `sol4_api_key` cookie that the new `/api-key` page sets after checking the key
-  (HttpOnly, Secure, SameSite=Strict, one year). Without one, 401 (error page in the browser). Anonymous creation had
-  let phishing links in, and Google Registry flagged sol4.app for them. The QR page's "Shorten first" needs the key too. The shortener and paste modules now depend
-  on the apikey module (MLS-292)
+## [1.0.0] - 2026-12-07
 
 ### Added
 
@@ -31,9 +25,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   made on any instance reach it on `sol4.cron.changed.v1`, and `nextRunAt` is computed from the expression
   (ADR 0008 step B, MLS-283). Setting the NATS credentials makes cron depend on Synadia (NATS down, no job runs):
   set them only once a second instance runs
+- Hash generator: MD5 and SHA digests of a text, page `/hash` and `POST /api/hash` (MLS-106)
 
 ### Changed
 
+- **Breaking**: creating a short link, a shortened spray, a paste or a dashboard needs a valid API key, API and
+  form alike: the `X-Api-Key` header, or the `sol4_api_key` cookie that the new `/api-key` page sets after checking
+  the key (HttpOnly, Secure, SameSite=Strict, one year). Without one, 401 (error page in the browser). Anonymous
+  creation had let phishing links in, and Google Registry flagged sol4.app for them. The QR page's "Shorten first"
+  needs the key too, and the shortener and paste modules depend on the apikey module (MLS-292)
 - The DNS, IP, sleep and random pages get their results as server-rendered fragments through htmx 4 instead of
   page scripts calling the JSON API; the JSON API is unchanged. A shared sleep link (`/sleep?wakeAt=07:00`) now
   renders with its results, and the IP page shows your own address without waiting for a script (MLS-289)
@@ -41,6 +41,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   same anonymous quota and one-job-at-a-time limit as `POST /api/ocr`, which is unchanged (MLS-289)
 - Build on Kotlin 2.5.0 (from 2.4.21) and Maven 3.10.2 through the Apache Maven Wrapper 3.3.4, script-only
   (the old Takari wrapper jar is gone), used by CI and the release workflow; `.sdkmanrc` on Temurin 25.0.5.1 (MLS-287)
+- Dependencies: AWS SDK S3 2.59.16, openhtmltopdf-pdfbox 1.2.2 and the other Dependabot updates (#309, #318)
 
 ### Fixed
 
