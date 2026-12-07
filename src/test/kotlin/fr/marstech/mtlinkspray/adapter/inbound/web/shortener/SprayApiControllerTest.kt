@@ -1,4 +1,5 @@
 package fr.marstech.mtlinkspray.adapter.inbound.web.shortener
+import fr.marstech.mtlinkspray.domain.shared.ApiKeyResolver
 import fr.marstech.mtlinkspray.domain.shortener.LinkUrls
 import fr.marstech.mtlinkspray.config.SecurityConfig
 import fr.marstech.mtlinkspray.domain.shortener.SprayService
@@ -20,6 +21,10 @@ class SprayApiControllerTest {
 
     @Autowired
     lateinit var mockMvc: MockMvc
+
+    // ApiKeyGate checks the key on creation routes (MLS-292); the mock accepts any key
+    @MockitoBean
+    lateinit var apiKeyResolver: ApiKeyResolver
 
     @MockitoBean
     lateinit var sprayService: SprayService

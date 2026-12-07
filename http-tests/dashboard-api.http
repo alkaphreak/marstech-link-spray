@@ -1,4 +1,6 @@
 @baseUrl = http://localhost:8096
+# A key from /admin/api-keys: creating links, pastes and dashboards needs one (MLS-292)
+@apiKey = keyId.secret
 
 ###
 ### Dashboard API Tests
@@ -22,6 +24,7 @@ Accept: application/json
 
 ### Create new dashboard - Success
 POST {{baseUrl}}/api/dashboard
+X-Api-Key: {{apiKey}}
 Content-Type: application/json
 
 {
@@ -32,6 +35,7 @@ Content-Type: application/json
 
 ### Create dashboard - Minimal data (id will be auto-generated)
 POST {{baseUrl}}/api/dashboard
+X-Api-Key: {{apiKey}}
 Content-Type: application/json
 
 {

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 internal class PasteE2eTest : E2eTest() {
 
     private fun createPaste(body: String): String {
-        val created = postJson("/api/paste", body)
+        val created = postJson("/api/paste", body, writer)
         assertEquals(201, created.statusCode(), created.body())
         return created.json()["id"].asString()
     }
@@ -48,7 +48,7 @@ internal class PasteE2eTest : E2eTest() {
 
     @Test
     fun shouldCreatePasteFromForm() {
-        val created = postForm("/paste", listOf("inputPasteBinTextArea" to "form e2e"))
+        val created = postForm("/paste", listOf("inputPasteBinTextArea" to "form e2e"), writer)
         assertEquals(302, created.statusCode())
         val location = created.header("Location")!!
         assertTrue(location.contains("/paste/"), location)
@@ -58,10 +58,10 @@ internal class PasteE2eTest : E2eTest() {
 
     @Test
     fun shouldRejectInvalidPaste() {
-        assertEquals(400, postJson("/api/paste", """{"content":""}""").statusCode())
-        assertEquals(400, postJson("/api/paste", """{"content":"x","password":"abc"}""").statusCode())
-        assertEquals(400, postJson("/api/paste", """{"content":"x","expiration":"FOREVER"}""").statusCode())
-        assertEquals(400, postJson("/api/paste", "{not json").statusCode())
+        assertEquals(400, postJson("/api/paste", """{"content":""}""", writer).statusCode())
+        assertEquals(400, postJson("/api/paste", """{"content":"x","password":"abc"}""", writer).statusCode())
+        assertEquals(400, postJson("/api/paste", """{"content":"x","expiration":"FOREVER"}""", writer).statusCode())
+        assertEquals(400, postJson("/api/paste", "{not json", writer).statusCode())
     }
 
     @Test

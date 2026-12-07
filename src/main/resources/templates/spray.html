@@ -81,6 +81,7 @@
                     <form accept-charset="UTF-8" action="/spray/shorten" data-fingerprint method="post"
                           th:action="@{/spray/shorten}">
                         <input name="fp" type="hidden"/>
+                        <p class="form-text">Needs an API key: <a href="/api-key">set yours</a>.</p>
                         <input type="hidden" name="inputLinkList" th:value="${linkListText}"/>
                         <button class="btn btn-outline-secondary btn-sm" type="submit">
                             <i class="bi bi-scissors"></i> Shorten Spray

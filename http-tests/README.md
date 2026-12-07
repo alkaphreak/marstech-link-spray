@@ -102,7 +102,7 @@ Convert HTTP requests to curl commands for command-line testing.
 
 ## Notes
 
-- All tests use `@baseUrl = http://localhost:8096`
+- All tests use `@baseUrl = http://localhost:8096`; the shortener, paste and dashboard files also set `@apiKey` (MLS-292)
 - Tests include both positive and negative scenarios
 - Security tests validate input sanitization
 - View tests ensure proper HTML rendering

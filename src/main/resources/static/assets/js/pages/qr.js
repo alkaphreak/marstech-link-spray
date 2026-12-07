@@ -88,7 +88,9 @@ async function shortenThenRefresh() {
     // The URL or the checkbox changed while waiting: the newer change event owns the display
     if (val('qrText') !== url || !useShortUrl()) return;
     refresh();
-    if (!res || !res.ok) showError({fieldErrors}, 'URL shortening failed: check that the URL is valid');
+    // Shortening needs an API key (MLS-292): point to the page that stores it
+    if (res && res.status === 401) showError({}, 'URL shortening needs an API key: set yours on /api-key');
+    else if (!res || !res.ok) showError({fieldErrors}, 'URL shortening failed: check that the URL is valid');
 }
 
 // Bulk text does not fit in a URL: POST it, then save the returned ZIP

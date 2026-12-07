@@ -135,6 +135,9 @@ src/main/kotlin/fr/marstech/mtlinkspray/
 | PATCH  | `/api/checklists/instances/{id}/items/{itemId}` | Set an item's status |
 | GET    | `/{shortUrlUid}`             | Redirect to the target URL          |
 
+Creating a short link, a shortened spray, a paste or a dashboard needs an `X-Api-Key` header (MLS-292); in the
+browser, the `/api-key` page stores the key in a cookie that the site's forms send.
+
 The `/api/cron/jobs` endpoints need an `X-Api-Key` header: each job belongs to that key's namespace. A job
 calls a public http(s) URL on a Spring cron schedule (6 fields, UTC, at most once a minute) and sends one alert
 mail after `failureThreshold` consecutive failures (MLS-220, ADR 0003). Headers are stored and returned in clear,

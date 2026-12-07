@@ -32,16 +32,16 @@ internal class QuotaE2eTest : E2eTest() {
     fun shouldShareOneWriteBucketPerIp() {
         // A shortened spray of 3 URLs costs 4 tokens, more than the whole bucket: 400, nothing charged
         val urls = (1..3).joinToString("&") { "inputLinkList=${enc("https://q$it.example")}" }
-        assertEquals(400, get("/api/spray?shorten=true&$urls").statusCode())
+        assertEquals(400, get("/api/spray?shorten=true&$urls", writer).statusCode())
 
-        assertEquals(201, postJson("/api/paste", """{"content":"q1"}""").statusCode())
-        assertEquals(201, postJson("/api/url-shortener", """{"url":"https://example.com/q2"}""").statusCode())
-        assertEquals(302, postForm("/paste", listOf("inputPasteBinTextArea" to "q3")).statusCode())
+        assertEquals(201, postJson("/api/paste", """{"content":"q1"}""", writer).statusCode())
+        assertEquals(201, postJson("/api/url-shortener", """{"url":"https://example.com/q2"}""", writer).statusCode())
+        assertEquals(302, postForm("/paste", listOf("inputPasteBinTextArea" to "q3"), writer).statusCode())
 
-        val limited = postJson("/api/paste", """{"content":"q4"}""")
+        val limited = postJson("/api/paste", """{"content":"q4"}""", writer)
         assertEquals(429, limited.statusCode())
         assertNotNull(limited.header("Retry-After"))
-        assertEquals(429, get("/api/url-shortener/shorten?url=${enc("https://example.com/q5")}").statusCode())
+        assertEquals(429, get("/api/url-shortener/shorten?url=${enc("https://example.com/q5")}", writer).statusCode())
     }
 
     @Test

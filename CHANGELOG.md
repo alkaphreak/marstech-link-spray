@@ -7,6 +7,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Creating a short link, a shortened spray, a paste or a dashboard needs a valid API key, API and form alike: the
+  `X-Api-Key` header, or the `sol4_api_key` cookie that the new `/api-key` page sets after checking the key
+  (HttpOnly, Secure, SameSite=Strict, one year). Without one, 401 (error page in the browser). Anonymous creation had
+  let phishing links in, and Google Registry flagged sol4.app for them. The QR page's "Shorten first" needs the key too. The shortener and paste modules now depend
+  on the apikey module (MLS-292)
+
 ### Added
 
 - With NATS, rate-limit buckets are shared by every instance in the KV bucket `sol4-ratelimit`; without NATS, or

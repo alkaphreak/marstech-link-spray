@@ -209,6 +209,16 @@ class GlobalRestExceptionHandler(
             .addObject("viewNameEnum", ERROR)
             .addObject("errorMessage", e.message)
 
+    @ExceptionHandler(ApiKeyRequiredException::class)
+    fun handleApiKeyRequired(e: ApiKeyRequiredException, request: WebRequest) = handleUnauthorized(e, request)
+
+    // A browser form without an API key (MLS-292) gets the error page pointing to /api-key; API clients keep the JSON
+    @ExceptionHandler(ApiKeyRequiredException::class, produces = [TEXT_HTML_VALUE])
+    fun handleApiKeyRequiredPage(e: ApiKeyRequiredException): ModelAndView =
+        ModelAndView(ERROR.viewName, UNAUTHORIZED)
+            .addObject("viewNameEnum", ERROR)
+            .addObject("errorMessage", "${e.message}: enter your API key on /api-key")
+
     @ExceptionHandler(ConflictException::class)
     fun handleDomainConflict(e: ConflictException, request: WebRequest) = domainError(CONFLICT, e, request)
 
