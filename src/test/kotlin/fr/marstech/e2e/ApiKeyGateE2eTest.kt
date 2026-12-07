@@ -13,8 +13,8 @@ internal class ApiKeyGateE2eTest : E2eTest() {
     fun shouldRefuseAnonymousCreation() {
         assertEquals(401, postJson("/api/url-shortener", """{"url":"https://example.com/anon"}""").statusCode())
         assertEquals(401, get("/api/url-shortener/shorten?url=${enc("https://example.com/anon")}").statusCode())
-        // Spring binds 1, yes and on as true, and reads shorten[] as shorten: each must hit the gate
-        for (shorten in listOf("shorten=true", "shorten=1", "shorten=yes", "shorten=on", "shorten=%20true", "shorten%5B%5D=true")) {
+        // Every spray is shortened since MLS-293, whatever shorten says: each must hit the gate
+        for (shorten in listOf("shorten=true", "shorten=false", "shorten=1", "shorten%5B%5D=true", "x=1")) {
             assertEquals(401, get("/api/spray?$shorten&inputLinkList=${enc("https://example.com/anon")}").statusCode(), shorten)
         }
         assertEquals(401, postJson("/api/dashboard", """{"name":"anon","items":[]}""").statusCode())
@@ -26,12 +26,12 @@ internal class ApiKeyGateE2eTest : E2eTest() {
         assertTrue(form.body().contains("/api-key"), form.body())
         assertEquals(401, postForm("/paste", listOf("inputPasteBinTextArea" to "anon"), html).statusCode())
         assertEquals(401, postForm("/spray/shorten", listOf("inputLinkList" to "https://example.com/anon"), html).statusCode())
+        assertEquals(401, postForm("/spray", listOf("inputLinkList" to "https://example.com/anon"), html).statusCode())
     }
 
     @Test
-    fun shouldKeepReadsAndPlainSpraysOpen() {
-        assertEquals(200, get("/api/spray?inputLinkList=${enc("https://example.com/plain")}").statusCode())
-        assertEquals(200, get("/api/spray?shorten=false&inputLinkList=${enc("https://example.com/plain")}").statusCode())
+    fun shouldKeepReadsOpen() {
+        assertEquals(200, get("/spray", html).statusCode())
         assertEquals(200, get("/shortener", html).statusCode())
         assertEquals(200, get("/api-key", html).statusCode())
     }

@@ -141,20 +141,16 @@ internal class DevToolsE2eTest : E2eTest() {
 
     @Test
     fun shouldBuildSprays() {
-        val plain = get("/api/spray?inputLinkList=${enc("https://a.example")}&inputLinkList=${enc("https://b.example")}")
-        assertEquals(200, plain.statusCode(), plain.body())
-        val sprayPage = get(pathOf(plain.body()))
-        assertEquals(200, sprayPage.statusCode(), plain.body())
-        assertTrue(sprayPage.body().contains("https://a.example") && sprayPage.body().contains("https://b.example"))
-
-        val shortened = get("/api/spray?shorten=true&inputLinkList=${enc("https://c.example")}", writer)
+        // MLS-293: no anonymous spray, and shorten=false still shortens
+        assertEquals(401, get("/api/spray?inputLinkList=${enc("https://a.example")}").statusCode())
+        val shortened = get("/api/spray?shorten=false&inputLinkList=${enc("https://c.example")}", writer)
         assertEquals(200, shortened.statusCode(), shortened.body())
         // The spray link is shortened, and so is each URL in it
         val sprayTarget = redirectOf(shortened.body())
         assertTrue(sprayTarget.contains("/spray/open?spray="), sprayTarget)
         assertEquals("https://c.example", redirectOf(sprayTarget.substringAfter("spray=").let(::decode)))
 
-        assertEquals(400, get("/api/spray?inputLinkList=${enc("not a url")}").statusCode())
+        assertEquals(400, get("/api/spray?inputLinkList=${enc("not a url")}", writer).statusCode())
         val tooMany = (1..101).joinToString("&") { "inputLinkList=${enc("https://x$it.example")}" }
         assertEquals(400, get("/api/spray?shorten=true&$tooMany", writer).statusCode())
     }

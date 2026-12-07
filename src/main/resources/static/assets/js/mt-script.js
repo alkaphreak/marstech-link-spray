@@ -56,11 +56,9 @@ document.addEventListener('submit', event => {
     if (form.dataset.confirm && !confirm(form.dataset.confirm)) event.preventDefault();
 });
 
-// Auto-open all spray links on page load
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('a.sprayLink').forEach(function (link) {
-        window.open(link.href);
-    });
+// Spray links open on a click only, never on load (MLS-293): a stranger's spray must not open phishing pages by itself
+document.getElementById('sprayOpenAll')?.addEventListener('click', () => {
+    document.querySelectorAll('a.sprayLink').forEach(link => window.open(link.href, '_blank', 'noopener'));
 });
 
 // Generic form field validation: toggles submit button and is-invalid state

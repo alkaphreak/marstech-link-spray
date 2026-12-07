@@ -46,6 +46,7 @@
                             Fill in the URLs you wish to open, one URL by line.
                         </div>
                     </div>
+                    <p class="form-text">Needs an API key: <a href="/api-key">set yours</a>. The spray link is always shortened.</p>
                     <button class="btn btn-primary" id="spraySubmitBtn" type="submit" disabled>
                         <i class="bi bi-link-45deg"></i>
                         Generate URL
@@ -112,15 +113,38 @@
     </div>
 </section>
 
-<!--/*@thymesVar id="spray" type="java.lang.String"*/-->
-<section class="d-none" th:unless="${#lists.isEmpty(spray)}">
-    <p>
-        Spray :
-    </p>
-    <ul id="linkList">
-        <li th:each="url : ${spray}"><a class="sprayLink" th:href="@{${url}}" th:text="${url}"></a>
-        </li>
-    </ul>
+<!--/*@thymesVar id="spray" type="java.util.List<java.lang.String>"*/-->
+<!-- Never opened on load (MLS-293): a spray link from a stranger must not open its sites by itself -->
+<!--/*@thymesVar id="sprayIgnored" type="java.lang.Integer"*/-->
+<section class="get-started" th:if="${sprayIgnored != null and sprayIgnored > 0}">
+    <div class="container">
+        <p class="alert alert-secondary" id="sprayIgnored">
+            <span th:text="${sprayIgnored}">1</span> link(s) ignored: a spray opens only short links of this site.
+        </p>
+    </div>
+</section>
+<section class="get-started" id="sprayOpen" th:unless="${#lists.isEmpty(spray)}">
+    <div class="container">
+        <div class="row">
+            <div class="col">
+                <div class="alert alert-warning" id="sprayWarning" role="alert">
+                    This spray opens <strong th:text="${#lists.size(spray)}">2</strong> sol4 short links, each redirecting
+                    to another site. Open them only if you trust whoever sent you this link, and never enter a password
+                    or payment details on a page reached this way.
+                </div>
+                <ul id="linkList">
+                    <li th:each="url : ${spray}">
+                        <a class="sprayLink" rel="noopener noreferrer nofollow" th:href="${url}" th:text="${url}"></a>
+                    </li>
+                </ul>
+                <button class="btn btn-primary" id="sprayOpenAll" type="button">
+                    <i class="bi bi-box-arrow-up-right"></i> Open all links
+                </button>
+                <p class="form-text" id="sprayPopupHint">Your browser may open only the first link: allow pop-ups for this
+                    site, or open the links one by one.</p>
+            </div>
+        </div>
+    </div>
 </section>
 
 </main>

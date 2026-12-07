@@ -89,8 +89,8 @@ src/main/kotlin/fr/marstech/mtlinkspray/
 - Resolve short code: `GET /{code}` → `UrlRedirectController` → `ShortenerService` → redirect; the User-Agent is matched in memory by `BotUserAgents` (vendored patterns in `resources/bot-user-agents/`, refresh steps in its README): robots bump `botClickCount`, people `clickCount` and `lastClickedAt` (MLS-273)
 - Create paste: `POST /api/paste` → `PasteApiController` (`PasteRequest.toDraft()`, `ClientContext`) → `PasteService` → `PasteStore`
 - API key on creation (MLS-292): `ApiKeyGateConfig` (`adapter/inbound/web/apikey`) registers `ApiKeyGate` on every route that
-  stores a short link, a paste or a dashboard (`POST /api/url-shortener`, `GET`/`HEAD /api/url-shortener/shorten`, `GET /api/spray` unless
-  `shorten` is absent or false as Spring reads it, `POST /api/paste`, `/api/dashboard`, `/shortener`, `/spray/shorten`, `/paste`, `/dashboard`): a valid key from the `X-Api-Key` header or the `sol4_api_key` cookie,
+  stores a short link, a paste or a dashboard (`POST /api/url-shortener`, `GET`/`HEAD /api/url-shortener/shorten`, `GET /api/spray` (always
+  shortened since MLS-293, `/spray/open` lists this host's short links only), `POST /spray`, `POST /api/paste`, `/api/dashboard`, `/shortener`, `/spray/shorten`, `/paste`, `/dashboard`): a valid key from the `X-Api-Key` header or the `sol4_api_key` cookie,
   else `ApiKeyRequiredException`, 401 (error page pointing to `/api-key` for `Accept: text/html`). `/api-key` (`ApiKeyCookieController`) checks a key and sets that cookie (HttpOnly, Secure, SameSite=Strict). A new route
   that stores a link, a paste or a dashboard must be added to `ApiKeyGateConfig`
 - Abuse report: `POST /abuse` (form) → `ViewAbuseController` (`ClientContext`) → `ReportAbuseService` → `AbuseReportStore` (`MongoAbuseReportStore`), then `SmtpMailSender`
