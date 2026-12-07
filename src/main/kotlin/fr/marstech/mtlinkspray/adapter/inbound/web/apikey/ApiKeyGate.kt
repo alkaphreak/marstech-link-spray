@@ -26,30 +26,19 @@ fun ApiKeyResolver.requireKey(rawApiKey: String?) {
     }
 }
 
-// The values Spring's StringToBooleanConverter reads as false; anything else (true, 1, yes, on, " true") may write
-private val FALSE_VALUES = setOf("", "false", "off", "no", "0")
-
 /**
  * Refuses (401) a request that creates a short link or a paste without a valid API key (MLS-292):
  * anonymous creation let phishing links in, and Google Registry flagged sol4.app for them.
- * [onlyWithParam] skips the check when that parameter is absent or false (a spray writes only when shortened),
- * read as Spring binds it: `shorten=1` shortens too, and so does `shorten[]=true` (RequestParamMethodArgumentResolver falls back to `name[]`).
  */
 class ApiKeyGate(
     private val resolver: ObjectProvider<ApiKeyResolver>,
     private val methods: Set<String>,
-    private val onlyWithParam: String? = null,
 ) : HandlerInterceptor {
     override fun preHandle(request: HttpServletRequest, response: HttpServletResponse, handler: Any): Boolean {
-        val writes = request.method in methods &&
-            (onlyWithParam == null || paramValues(request, onlyWithParam).any { it.trim().lowercase() !in FALSE_VALUES })
         // getObject, not ifAvailable: a missing resolver fails the request instead of letting it through
-        if (writes) resolver.getObject().requireKey(request.apiKey())
+        if (request.method in methods) resolver.getObject().requireKey(request.apiKey())
         return true
     }
-
-    private fun paramValues(request: HttpServletRequest, name: String): List<String> =
-        listOf(name, "$name[]").flatMap { request.getParameterValues(it).orEmpty().toList() }
 }
 
 /**
@@ -62,12 +51,10 @@ class ApiKeyGateConfig(private val resolver: ObjectProvider<ApiKeyResolver>) : W
         registry.addInterceptor(ApiKeyGate(resolver, setOf("POST")))
             .addPathPatterns(
                 "/api/url-shortener", "/api/paste", "/api/dashboard",
-                "/shortener", "/paste", "/spray/shorten", "/dashboard",
+                "/shortener", "/paste", "/spray", "/spray/shorten", "/dashboard",
             )
-        // Spring MVC sends HEAD to the GET handler, which writes too
+        // Spring MVC sends HEAD to the GET handler, which writes too; a spray is always shortened (MLS-293)
         registry.addInterceptor(ApiKeyGate(resolver, setOf("GET", "HEAD")))
-            .addPathPatterns("/api/url-shortener/shorten")
-        registry.addInterceptor(ApiKeyGate(resolver, setOf("GET", "HEAD"), onlyWithParam = "shorten"))
-            .addPathPatterns("/api/spray")
+            .addPathPatterns("/api/url-shortener/shorten", "/api/spray")
     }
 }

@@ -7,6 +7,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-07
+
+### Changed
+
+- **Breaking**: a spray is always shortened, so building one needs an API key (`POST /spray`, `GET /api/spray`,
+  whatever `shorten` says), and `/spray/open` lists only this host's short links: a raw spray URL pointing at
+  other sites shows nothing. The page no longer opens its links on load: it lists them under a warning, with an
+  "Open all links" button, and answers `X-Robots-Tag: noindex, nofollow`. Nobody can make sol4 show an arbitrary
+  URL anymore (MLS-293)
+
 ## [1.0.0] - 2026-12-07
 
 ### Added

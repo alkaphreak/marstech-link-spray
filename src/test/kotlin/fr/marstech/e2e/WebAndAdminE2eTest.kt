@@ -3,6 +3,7 @@ package fr.marstech.e2e
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -46,19 +47,32 @@ internal class WebAndAdminE2eTest : E2eTest() {
         val shortLink = Jsoup.parse(shortened.body()).selectFirst("#shortened-link")!!.attr("value")
         assertEquals("https://example.com/form", redirectOf(shortLink))
 
-        val spray = postForm("/spray", listOf("inputLinkList" to "https://a.example"))
+        // MLS-293: the plain spray form needs a key too, and shortens
+        assertEquals(401, postForm("/spray", listOf("inputLinkList" to "https://a.example")).statusCode())
+        val spray = postForm("/spray", listOf("inputLinkList" to "https://a.example"), writer)
         assertEquals(200, spray.statusCode())
-        val sprayLink = Jsoup.parse(spray.body()).selectFirst("p code")!!.text()
-        assertTrue(sprayLink.contains("/spray/open?spray="), sprayLink)
+        val sprayTarget = redirectOf(Jsoup.parse(spray.body()).selectFirst("p code")!!.text())
+        assertTrue(sprayTarget.contains("/spray/open?spray="), sprayTarget)
 
         val sprayShortened = postForm("/spray/shorten", listOf("inputLinkList" to "https://b.example"), writer)
         assertEquals(200, sprayShortened.statusCode())
         val shortSpray = Jsoup.parse(sprayShortened.body()).selectFirst("p code")!!.text()
         assertTrue(redirectOf(shortSpray).contains("/spray/open?spray="))
 
-        val open = get("/spray/open?spray=${enc("https://a.example")}")
+        // MLS-293: the spray page lists this host's short links only, out of search engines, opened by a click
+        val open = get(pathOf(sprayTarget))
         assertEquals(200, open.statusCode())
-        assertTrue(open.body().contains("https://a.example"))
+        assertEquals("noindex, nofollow", open.header("X-Robots-Tag"))
+        val page = Jsoup.parse(open.body())
+        assertNotNull(page.getElementById("sprayWarning"))
+        assertNotNull(page.getElementById("sprayOpenAll"))
+        val listed = page.select("a.sprayLink").map { it.attr("href") }
+        assertEquals(1, listed.size, listed.toString())
+        assertEquals("https://a.example", redirectOf(listed.single()))
+
+        val raw = Jsoup.parse(get("/spray/open?spray=${enc("https://a.example")}&spray=${enc("javascript:alert(1)")}").body())
+        assertTrue(raw.select("a.sprayLink").isEmpty())
+        assertEquals("2", raw.selectFirst("#sprayIgnored span")!!.text())
         assertEquals(400, postForm("/shortener", listOf("input-link" to "not a url"), writer).statusCode())
     }
 

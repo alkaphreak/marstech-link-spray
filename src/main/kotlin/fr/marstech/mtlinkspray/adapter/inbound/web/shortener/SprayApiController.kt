@@ -28,9 +28,6 @@ class SprayApiController(
         @RequestParam(defaultValue = "false")
         shorten: Boolean = false,
     ): String =
-        if (shorten) {
-            sprayService.shortenAndSpray(inputLinkList, clientContext(httpServletRequest), RequestLinkUrls(httpServletRequest))
-        } else {
-            RequestLinkUrls(httpServletRequest).spray(inputLinkList)
-        }
+        // Always shortened, whatever `shorten` says (kept for old clients): `/spray/open` lists sol4 short links only (MLS-293)
+        sprayService.shortenAndSpray(inputLinkList, clientContext(httpServletRequest), RequestLinkUrls(httpServletRequest))
 }
