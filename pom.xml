@@ -296,7 +296,7 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
-            <version>2.59.10</version>
+            <version>2.59.16</version>
         </dependency>
         <!-- IP tools (MLS-113): reads the DB-IP Lite country and ASN mmdb databases -->
         <!-- https://mvnrepository.com/artifact/com.maxmind.db/maxmind-db -->
@@ -338,7 +338,7 @@
         <dependency>
             <groupId>io.github.openhtmltopdf</groupId>
             <artifactId>openhtmltopdf-pdfbox</artifactId>
-            <version>1.1.117</version>
+            <version>1.2.2</version>
         </dependency>
         <!-- pdf2md (MLS-196): same PDFBox as openhtmltopdf-pdfbox, declared since it is used directly -->
         <!-- https://mvnrepository.com/artifact/org.apache.pdfbox/pdfbox -->
