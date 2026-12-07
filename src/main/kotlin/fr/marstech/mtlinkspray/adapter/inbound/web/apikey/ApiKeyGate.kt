@@ -33,7 +33,7 @@ private val FALSE_VALUES = setOf("", "false", "off", "no", "0")
  * Refuses (401) a request that creates a short link or a paste without a valid API key (MLS-292):
  * anonymous creation let phishing links in, and Google Registry flagged sol4.app for them.
  * [onlyWithParam] skips the check when that parameter is absent or false (a spray writes only when shortened),
- * read as Spring binds it: `shorten=1` shortens too.
+ * read as Spring binds it: `shorten=1` shortens too, and so does `shorten[]=true` (RequestParamMethodArgumentResolver falls back to `name[]`).
  */
 class ApiKeyGate(
     private val resolver: ObjectProvider<ApiKeyResolver>,
@@ -42,11 +42,14 @@ class ApiKeyGate(
 ) : HandlerInterceptor {
     override fun preHandle(request: HttpServletRequest, response: HttpServletResponse, handler: Any): Boolean {
         val writes = request.method in methods &&
-            (onlyWithParam == null || request.getParameterValues(onlyWithParam).orEmpty().any { it.trim().lowercase() !in FALSE_VALUES })
+            (onlyWithParam == null || paramValues(request, onlyWithParam).any { it.trim().lowercase() !in FALSE_VALUES })
         // getObject, not ifAvailable: a missing resolver fails the request instead of letting it through
         if (writes) resolver.getObject().requireKey(request.apiKey())
         return true
     }
+
+    private fun paramValues(request: HttpServletRequest, name: String): List<String> =
+        listOf(name, "$name[]").flatMap { request.getParameterValues(it).orEmpty().toList() }
 }
 
 /**

@@ -13,9 +13,9 @@ internal class ApiKeyGateE2eTest : E2eTest() {
     fun shouldRefuseAnonymousCreation() {
         assertEquals(401, postJson("/api/url-shortener", """{"url":"https://example.com/anon"}""").statusCode())
         assertEquals(401, get("/api/url-shortener/shorten?url=${enc("https://example.com/anon")}").statusCode())
-        // Spring binds 1, yes and on as true too: each must hit the gate
-        for (shorten in listOf("true", "1", "yes", "on", "%20true")) {
-            assertEquals(401, get("/api/spray?shorten=$shorten&inputLinkList=${enc("https://example.com/anon")}").statusCode(), shorten)
+        // Spring binds 1, yes and on as true, and reads shorten[] as shorten: each must hit the gate
+        for (shorten in listOf("shorten=true", "shorten=1", "shorten=yes", "shorten=on", "shorten=%20true", "shorten%5B%5D=true")) {
+            assertEquals(401, get("/api/spray?$shorten&inputLinkList=${enc("https://example.com/anon")}").statusCode(), shorten)
         }
         assertEquals(401, postJson("/api/dashboard", """{"name":"anon","items":[]}""").statusCode())
         assertEquals(401, postJson("/api/paste", """{"content":"anon"}""").statusCode())
