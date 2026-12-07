@@ -1,4 +1,6 @@
 @baseUrl = http://localhost:8096
+# A key from /admin/api-keys: creating links, pastes and dashboards needs one (MLS-292)
+@apiKey = keyId.secret
 
 ###
 ### Paste API Tests
@@ -10,6 +12,7 @@
 
 ### Create paste - Basic text
 POST {{baseUrl}}/api/paste
+X-Api-Key: {{apiKey}}
 Content-Type: application/json
 
 {
@@ -22,6 +25,7 @@ Content-Type: application/json
 
 ### Create paste - Code with syntax highlighting
 POST {{baseUrl}}/api/paste
+X-Api-Key: {{apiKey}}
 Content-Type: application/json
 
 {
@@ -34,6 +38,7 @@ Content-Type: application/json
 
 ### Create paste - Password protected
 POST {{baseUrl}}/api/paste
+X-Api-Key: {{apiKey}}
 Content-Type: application/json
 
 {
@@ -47,6 +52,7 @@ Content-Type: application/json
 
 ### Create paste - Minimal required fields (only content is required)
 POST {{baseUrl}}/api/paste
+X-Api-Key: {{apiKey}}
 Content-Type: application/json
 
 {
@@ -55,6 +61,7 @@ Content-Type: application/json
 
 ### Create paste - Invalid (empty content - expects 400 Bad Request)
 POST {{baseUrl}}/api/paste
+X-Api-Key: {{apiKey}}
 Content-Type: application/json
 
 {

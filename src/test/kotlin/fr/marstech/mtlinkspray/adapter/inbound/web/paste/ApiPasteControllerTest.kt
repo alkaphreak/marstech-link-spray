@@ -1,4 +1,5 @@
 package fr.marstech.mtlinkspray.adapter.inbound.web.paste
+import fr.marstech.mtlinkspray.domain.shared.ApiKeyResolver
 import fr.marstech.mtlinkspray.adapter.inbound.web.common.RootApiController
 import tools.jackson.databind.ObjectMapper
 import tools.jackson.module.kotlin.jacksonObjectMapper
@@ -30,6 +31,10 @@ class ApiPasteControllerTest {
 
     @Autowired
     lateinit var mockMvc: MockMvc
+
+    // ApiKeyGate checks the key on creation routes (MLS-292); the mock accepts any key
+    @MockitoBean
+    lateinit var apiKeyResolver: ApiKeyResolver
 
     @MockitoBean
     lateinit var pasteService: PasteService

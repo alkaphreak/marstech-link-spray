@@ -72,6 +72,7 @@ internal class ViewRenderingTest {
         "/dashboard, input-dashboard-name",
         "/abuse, inputAbuseDecsription",
         "/privacy, privacy-retention",
+        "/api-key, api-key-status",
     )
     fun shouldRenderPublicView(path: String, elementId: String) {
         // Given / When / Then

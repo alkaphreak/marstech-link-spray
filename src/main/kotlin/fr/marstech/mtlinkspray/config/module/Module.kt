@@ -17,8 +17,9 @@ enum class Module(vararg deps: Module) {
     DOCUMENT(APIKEY),
     IMAGE(APIKEY),
     NATIVETOOLS(APIKEY),
-    PASTE(SIGNATURE),
-    SHORTENER(SIGNATURE),
+    // Creating a link or a paste needs an API key (MLS-292)
+    PASTE(SIGNATURE, APIKEY),
+    SHORTENER(SIGNATURE, APIKEY),
     ;
 
     val dependsOn: Set<Module> = deps.toSet()

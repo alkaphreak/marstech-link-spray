@@ -88,6 +88,11 @@ src/main/kotlin/fr/marstech/mtlinkspray/
 - Shorten URL: `GET /api/url-shortener/shorten?url=` (or `POST /api/url-shortener`, 201 Created, MLS-258) → `ShortenerApiController` → `ShortenerService` → `ShortLinkStore` (MongoDB)
 - Resolve short code: `GET /{code}` → `UrlRedirectController` → `ShortenerService` → redirect; the User-Agent is matched in memory by `BotUserAgents` (vendored patterns in `resources/bot-user-agents/`, refresh steps in its README): robots bump `botClickCount`, people `clickCount` and `lastClickedAt` (MLS-273)
 - Create paste: `POST /api/paste` → `PasteApiController` (`PasteRequest.toDraft()`, `ClientContext`) → `PasteService` → `PasteStore`
+- API key on creation (MLS-292): `ApiKeyGateConfig` (`adapter/inbound/web/apikey`) registers `ApiKeyGate` on every route that
+  stores a short link, a paste or a dashboard (`POST /api/url-shortener`, `GET`/`HEAD /api/url-shortener/shorten`, `GET /api/spray` unless
+  `shorten` is absent or false as Spring reads it, `POST /api/paste`, `/api/dashboard`, `/shortener`, `/spray/shorten`, `/paste`, `/dashboard`): a valid key from the `X-Api-Key` header or the `sol4_api_key` cookie,
+  else `ApiKeyRequiredException`, 401 (error page pointing to `/api-key` for `Accept: text/html`). `/api-key` (`ApiKeyCookieController`) checks a key and sets that cookie (HttpOnly, Secure, SameSite=Strict). A new route
+  that stores a link, a paste or a dashboard must be added to `ApiKeyGateConfig`
 - Abuse report: `POST /abuse` (form) → `ViewAbuseController` (`ClientContext`) → `ReportAbuseService` → `AbuseReportStore` (`MongoAbuseReportStore`), then `SmtpMailSender`
 - Rate limit (MLS-161, ADR 0006): `RateLimitConfig` registers a `HandlerInterceptor` on the public write routes, API and form (`/api/url-shortener`, `GET`/`HEAD /api/url-shortener/shorten`, `/api/paste`, `/api/dashboard[/*]`, `/shortener`, `/paste`, `/dashboard`: one shared `writeQuota` bean per client) and on `POST /abuse` (own budget, it sends a mail); a shortened spray pays one token per link in `SprayService`. `AnonymousQuota` is a Bucket4j token bucket per IPv4 or IPv6 /64 in a bounded Caffeine cache, shared by every instance through the NATS KV bucket `sol4-ratelimit` when NATS is configured (`NatsKvProxyManager`, ADR 0008 step C, MLS-284; local buckets again when NATS fails; the Synadia user needs stream `KV_sol4-ratelimit`, `$KV.sol4-ratelimit.>`), 429 with `Retry-After` (JSON, or the error page for `Accept: text/html`); limits under `mt.link-spray.rate-limit.*`, a window of 0 disables them (test profile). A new public write route must be added to `RateLimitConfig`
 - Upload image: `POST /api/images` (header `X-Api-Key: {keyId}.{secret}`) → `ImageApiController` → `ImageService` (key checked through `ApiKeyResolver`) → `DigitalOceanSpacesImageStorage` → DO Spaces bucket `mt-mls-img-storage`
@@ -263,7 +268,7 @@ rtk mvn test -f pom.xml
 - **CDN**: sol4.space sits behind DigitalOcean App Platform's own Cloudflare CDN (DNS at DigitalOcean, no
   zone in our Cloudflare account): no purge by URL, only a redeploy clears it. Cache lifetime is set with
   `Cache-Control` (public images: `s-maxage=300` for the CDN, MLS-237)
-- **URL Shortener (self)**: `GET https://sol4.space/api/url-shortener/shorten?url={url}`
+- **URL Shortener (self)**: `GET https://sol4.space/api/url-shortener/shorten?url={url}` with an `X-Api-Key` header (MLS-292)
 
 ---
 

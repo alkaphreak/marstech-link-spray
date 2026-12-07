@@ -18,7 +18,7 @@ internal class ModuleTest {
 
     @Test
     fun `list enables only the named modules`() {
-        assertThat(enabled("signature, paste")).containsExactlyInAnyOrder(Module.SIGNATURE, Module.PASTE)
+        assertThat(enabled("signature, apikey, paste")).containsExactlyInAnyOrder(Module.SIGNATURE, Module.APIKEY, Module.PASTE)
     }
 
     @Test

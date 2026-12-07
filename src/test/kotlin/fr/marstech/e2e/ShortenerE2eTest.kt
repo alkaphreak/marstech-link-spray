@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 internal class ShortenerE2eTest : E2eTest() {
 
     private fun createShortLink(target: String): String {
-        val created = postJson("/api/url-shortener", """{"url":"$target"}""")
+        val created = postJson("/api/url-shortener", """{"url":"$target"}""", writer)
         assertEquals(201, created.statusCode(), created.body())
         return created.header("Location")!!.substringAfterLast('/')
     }
@@ -51,7 +51,7 @@ internal class ShortenerE2eTest : E2eTest() {
     fun shouldBuildShortUrlFromForwardedHeaders() {
         val response = get(
             "/api/url-shortener/shorten?url=${enc("https://example.com/forwarded")}",
-            mapOf("X-Forwarded-Proto" to "https", "X-Forwarded-Host" to "sol4.space"),
+            writer + mapOf("X-Forwarded-Proto" to "https", "X-Forwarded-Host" to "sol4.space"),
         )
         assertEquals(200, response.statusCode(), response.body())
         assertTrue(response.body().trim().startsWith("https://sol4.space/"), response.body())
@@ -59,15 +59,15 @@ internal class ShortenerE2eTest : E2eTest() {
 
     @Test
     fun shouldShortenThroughGet() {
-        val response = get("/api/url-shortener/shorten?url=${enc("https://example.com/get")}")
+        val response = get("/api/url-shortener/shorten?url=${enc("https://example.com/get")}", writer)
         assertEquals(200, response.statusCode(), response.body())
         assertEquals("https://example.com/get", redirectOf(response.body()))
     }
 
     @Test
     fun shouldRejectInvalidUrl() {
-        assertEquals(400, postJson("/api/url-shortener", """{"url":"not a url"}""").statusCode())
-        assertEquals(400, get("/api/url-shortener/shorten?url=${enc("ftp//nope")}").statusCode())
+        assertEquals(400, postJson("/api/url-shortener", """{"url":"not a url"}""", writer).statusCode())
+        assertEquals(400, get("/api/url-shortener/shorten?url=${enc("ftp//nope")}", writer).statusCode())
     }
 
     @Test

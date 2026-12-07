@@ -147,7 +147,7 @@ internal class DevToolsE2eTest : E2eTest() {
         assertEquals(200, sprayPage.statusCode(), plain.body())
         assertTrue(sprayPage.body().contains("https://a.example") && sprayPage.body().contains("https://b.example"))
 
-        val shortened = get("/api/spray?shorten=true&inputLinkList=${enc("https://c.example")}")
+        val shortened = get("/api/spray?shorten=true&inputLinkList=${enc("https://c.example")}", writer)
         assertEquals(200, shortened.statusCode(), shortened.body())
         // The spray link is shortened, and so is each URL in it
         val sprayTarget = redirectOf(shortened.body())
@@ -156,7 +156,7 @@ internal class DevToolsE2eTest : E2eTest() {
 
         assertEquals(400, get("/api/spray?inputLinkList=${enc("not a url")}").statusCode())
         val tooMany = (1..101).joinToString("&") { "inputLinkList=${enc("https://x$it.example")}" }
-        assertEquals(400, get("/api/spray?shorten=true&$tooMany").statusCode())
+        assertEquals(400, get("/api/spray?shorten=true&$tooMany", writer).statusCode())
     }
 
     @Test

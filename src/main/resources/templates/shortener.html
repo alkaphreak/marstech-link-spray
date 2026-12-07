@@ -26,6 +26,7 @@
             <div class="col">
                 <form accept-charset="UTF-8" action="/" data-fingerprint method="post" th:action="@{'/'+${view.getViewName()}}">
                     <input name="fp" type="hidden"/>
+                    <p class="form-text">Needs an API key: <a href="/api-key">set yours</a>.</p>
                     <div class="mb-3">
                         <label class="form-label" for="input-link">Target link</label>
                         <!--/*@thymesVar id="inputLink" type="java.lang.String"*/-->

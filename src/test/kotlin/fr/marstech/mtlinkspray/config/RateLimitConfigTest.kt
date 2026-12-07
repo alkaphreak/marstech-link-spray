@@ -1,4 +1,5 @@
 package fr.marstech.mtlinkspray.config
+import fr.marstech.mtlinkspray.domain.shared.ApiKeyResolver
 import fr.marstech.mtlinkspray.MtLinkSprayApplication
 import fr.marstech.mtlinkspray.adapter.inbound.web.paste.PasteApiController
 import fr.marstech.mtlinkspray.adapter.inbound.web.common.RootApiController
@@ -48,6 +49,10 @@ class RateLimitConfigTest {
 
     @Autowired
     lateinit var mockMvc: MockMvc
+
+    // ApiKeyGate checks the key on creation routes (MLS-292); the mock accepts any key
+    @MockitoBean
+    lateinit var apiKeyResolver: ApiKeyResolver
 
     @MockitoBean
     lateinit var pasteService: PasteService

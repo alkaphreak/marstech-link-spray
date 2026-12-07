@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html data-bs-theme="dark" lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{index.html :: html-head}">
+    <title></title>
+</head>
+<body>
+
+<header th:replace="~{index.html :: body-header}">
+    <!-- nav bar-->
+</header>
+<main id="main">
+
+<section class="intro-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col">
+                <h3>API key</h3>
+                <p>Shortening links and creating pastes need an API key. Enter yours once: this browser keeps it in a
+                    cookie and sends it with every form of the site.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="get-started">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col">
+                <!--/*@thymesVar id="saved" type="java.lang.Boolean"*/-->
+                <div class="alert alert-success" th:if="${saved}">API key saved.</div>
+                <!--/*@thymesVar id="keySet" type="java.lang.Boolean"*/-->
+                <p id="api-key-status" th:text="${keySet} ? 'This browser has an API key.' : 'This browser has no API key.'">
+                    This browser has no API key.</p>
+                <form accept-charset="UTF-8" action="/api-key" method="post">
+                    <div class="mb-3">
+                        <label class="form-label" for="api-key">API key</label>
+                        <input autocomplete="off" class="form-control" id="api-key" name="apiKey" required="required"
+                               type="password"/>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Save</button>
+                </form>
+                <form accept-charset="UTF-8" action="/api-key/clear" class="mt-3" method="post" th:if="${keySet}">
+                    <button class="btn btn-secondary" type="submit">Forget the key</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+</main>
+<footer th:replace="~{index.html :: body-footer}">
+    <!-- footer -->
+</footer>
+
+<div class="d-none" th:replace="~{index.html :: footer-div-script}">
+    <!-- footer script -->
+</div>
+</body>
+</html>

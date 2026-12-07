@@ -16,7 +16,7 @@ internal class DashboardE2eTest : E2eTest() {
     @Test
     fun shouldCreateAnonymousDashboardAndServeItsPublicPage() {
         val slug = slug()
-        val created = postJson("/api/dashboard", dashboard(slug))
+        val created = postJson("/api/dashboard", dashboard(slug), writerCookie)
         assertEquals(201, created.statusCode(), created.body())
         val id = created.json()["id"].asString()
 
@@ -47,7 +47,7 @@ internal class DashboardE2eTest : E2eTest() {
 
     @Test
     fun shouldRefuseUpdateOfAnonymousDashboard() {
-        val id = postJson("/api/dashboard", dashboard()).json()["id"].asString()
+        val id = postJson("/api/dashboard", dashboard(), writerCookie).json()["id"].asString()
         val key = apiKey("dash-anon-${UUID.randomUUID()}")
         assertEquals(403, sendJson("PUT", "/api/dashboard/$id", """{"id":"$id","name":"x"}""", mapOf(key)).statusCode())
     }
@@ -55,17 +55,17 @@ internal class DashboardE2eTest : E2eTest() {
     @Test
     fun shouldRejectTakenSlugAndInvalidInput() {
         val slug = slug()
-        assertEquals(201, postJson("/api/dashboard", dashboard(slug)).statusCode())
-        assertEquals(409, postJson("/api/dashboard", dashboard(slug)).statusCode())
+        assertEquals(201, postJson("/api/dashboard", dashboard(slug), writer).statusCode())
+        assertEquals(409, postJson("/api/dashboard", dashboard(slug), writer).statusCode())
 
-        assertEquals(400, postJson("/api/dashboard", dashboard("Bad Slug!")).statusCode())
-        assertEquals(400, postJson("/api/dashboard", dashboard(url = "not-a-url")).statusCode())
+        assertEquals(400, postJson("/api/dashboard", dashboard("Bad Slug!"), writer).statusCode())
+        assertEquals(400, postJson("/api/dashboard", dashboard(url = "not-a-url"), writer).statusCode())
         assertEquals(401, postJson("/api/dashboard", dashboard(), mapOf("X-Api-Key" to "nope.nope")).statusCode())
     }
 
     @Test
     fun shouldCreateDashboardFromForm() {
-        val created = postForm("/dashboard", listOf("input-dashboard-name" to "Form board"))
+        val created = postForm("/dashboard", listOf("input-dashboard-name" to "Form board"), writerCookie)
         assertEquals(302, created.statusCode())
         val id = created.header("Location")!!.substringAfterLast('/')
         assertEquals("Form board", get("/api/dashboard/$id").json()["name"].asString())

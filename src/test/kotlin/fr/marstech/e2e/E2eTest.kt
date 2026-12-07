@@ -126,6 +126,12 @@ abstract class E2eTest {
 
     protected fun apiKey(namespace: String) = "X-Api-Key" to Admin().createApiKey(namespace)
 
+    /** Headers of a caller allowed to create links and pastes (MLS-292), one key per test. */
+    protected val writer: Map<String, String> by lazy { mapOf(apiKey("writer-${java.util.UUID.randomUUID()}")) }
+
+    /** The same key as the `/api-key` cookie a browser sends: it passes the gate but owns nothing (no `X-Api-Key`). */
+    protected val writerCookie: Map<String, String> by lazy { mapOf("Cookie" to "sol4_api_key=${writer.values.single()}") }
+
     protected fun HttpResponse<String>.json(): JsonNode = json.readTree(body())
 
     protected fun HttpResponse<String>.header(name: String): String? = headers().firstValue(name).orElse(null)

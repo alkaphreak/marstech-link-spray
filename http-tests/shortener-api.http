@@ -1,4 +1,6 @@
 @baseUrl = http://localhost:8096
+# A key from /admin/api-keys: creating links, pastes and dashboards needs one (MLS-292)
+@apiKey = keyId.secret
 
 ###
 ### URL Shortener API Tests
@@ -10,43 +12,53 @@
 
 ### Shorten URL - Valid HTTPS URL
 GET {{baseUrl}}/api/url-shortener/shorten?url=https://example.com
+X-Api-Key: {{apiKey}}
 Accept: text/plain
 
 ### Shorten URL - Valid HTTP URL
 GET {{baseUrl}}/api/url-shortener/shorten?url=http://example.com
+X-Api-Key: {{apiKey}}
 Accept: text/plain
 
 ### Shorten URL - Complex URL with parameters
 GET {{baseUrl}}/api/url-shortener/shorten?url=https://example.com/path?param1=value1&param2=value2#section
+X-Api-Key: {{apiKey}}
 Accept: text/plain
 
 ### Shorten URL - Long URL
 GET {{baseUrl}}/api/url-shortener/shorten?
+X-Api-Key: {{apiKey}}
     url=https://example.com/very/long/path/with/many/segments/and/parameters?param1=value1&param2=value2&param3=value3&
     param4=value4
 Accept: text/plain
 
 ### Shorten URL - Invalid URL (missing protocol)
 GET {{baseUrl}}/api/url-shortener/shorten?url=example.com
+X-Api-Key: {{apiKey}}
 Accept: text/plain
 
 ### Shorten URL - Invalid URL (malformed)
 GET {{baseUrl}}/api/url-shortener/shorten?url=not-a-url
+X-Api-Key: {{apiKey}}
 Accept: text/plain
 
 ### Shorten URL - Empty URL (expects 400 Bad Request)
 GET {{baseUrl}}/api/url-shortener/shorten?url=
+X-Api-Key: {{apiKey}}
 Accept: text/plain
 
 ### Shorten URL - Missing URL parameter (expects 400 Bad Request)
 GET {{baseUrl}}/api/url-shortener/shorten
+X-Api-Key: {{apiKey}}
 Accept: text/plain
 
 ### Shorten URL - URL with special characters
 GET {{baseUrl}}/api/url-shortener/shorten?url=https://example.com/path with spaces
+X-Api-Key: {{apiKey}}
 Accept: text/plain
 
 ### Shorten URL - URL with encoded characters
 GET {{baseUrl}}/api/url-shortener/shorten?url=https://example.com/%7Euser%2Fprofile%3Fid%3D123
+X-Api-Key: {{apiKey}}
 Accept: text/plain
 

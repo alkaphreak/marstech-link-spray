@@ -22,6 +22,7 @@ enum class ViewNameEnum(
     CRON(viewName = "cron", viewPage = "Cron", orderInMenu = 12, description = "Scheduled HTTP pings with failure alerts."),
     HASH(viewName = "hash", viewPage = "Hash", orderInMenu = 13, description = "MD5 and SHA digests of a text."),
     ABUSE(viewName = "abuse", viewPage = "Abuse", description = "Report a link that misuses the service."),
+    API_KEY(viewName = "api-key", viewPage = "API key", orderInMenu = -1, isInMenu = false),
     PRIVACY(viewName = "privacy", viewPage = "Privacy", orderInMenu = -1, isInMenu = false),
 
     DASHBOARD(viewName = "dashboard", viewPage = "Dashboard", description = "Your links on one shareable page."),

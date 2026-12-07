@@ -41,7 +41,7 @@ internal class WebAndAdminE2eTest : E2eTest() {
 
     @Test
     fun shouldShortenAndSprayFromForms() {
-        val shortened = postForm("/shortener", listOf("input-link" to "https://example.com/form"))
+        val shortened = postForm("/shortener", listOf("input-link" to "https://example.com/form"), writer)
         assertEquals(200, shortened.statusCode())
         val shortLink = Jsoup.parse(shortened.body()).selectFirst("#shortened-link")!!.attr("value")
         assertEquals("https://example.com/form", redirectOf(shortLink))
@@ -51,7 +51,7 @@ internal class WebAndAdminE2eTest : E2eTest() {
         val sprayLink = Jsoup.parse(spray.body()).selectFirst("p code")!!.text()
         assertTrue(sprayLink.contains("/spray/open?spray="), sprayLink)
 
-        val sprayShortened = postForm("/spray/shorten", listOf("inputLinkList" to "https://b.example"))
+        val sprayShortened = postForm("/spray/shorten", listOf("inputLinkList" to "https://b.example"), writer)
         assertEquals(200, sprayShortened.statusCode())
         val shortSpray = Jsoup.parse(sprayShortened.body()).selectFirst("p code")!!.text()
         assertTrue(redirectOf(shortSpray).contains("/spray/open?spray="))
@@ -59,7 +59,7 @@ internal class WebAndAdminE2eTest : E2eTest() {
         val open = get("/spray/open?spray=${enc("https://a.example")}")
         assertEquals(200, open.statusCode())
         assertTrue(open.body().contains("https://a.example"))
-        assertEquals(400, postForm("/shortener", listOf("input-link" to "not a url")).statusCode())
+        assertEquals(400, postForm("/shortener", listOf("input-link" to "not a url"), writer).statusCode())
     }
 
     @Test
@@ -137,7 +137,7 @@ internal class WebAndAdminE2eTest : E2eTest() {
     @Test
     fun shouldRefuseOversizedBodies() {
         // MLS-272: 8 MiB JSON cap on MVC routes, 64 KiB on /mcp whatever the Content-Type
-        val json = mapOf("Content-Type" to "application/json", "Accept" to "application/json, text/event-stream")
+        val json = writer + mapOf("Content-Type" to "application/json", "Accept" to "application/json, text/event-stream")
         fun body(size: Int) = """{"content":"${"a".repeat(size)}"}"""
         fun chunked(text: String) = HttpRequest.BodyPublishers.ofInputStream { text.byteInputStream() }
         val overJson = body(9 * 1024 * 1024)
