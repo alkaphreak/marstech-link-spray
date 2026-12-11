@@ -7,6 +7,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Admin page `/admin/links` (HTTP Basic): look up a short link by its id or short URL and disable or re-enable it,
+  e.g. to take one down after an abuse report (MLS-17)
+
+### Fixed
+
+- A disabled or expired short link no longer redirects: it and its stats answer 404 like an unknown one, with no
+  click counted (MLS-17)
+
 ## [2.0.0] - 2026-12-07
 
 ### Changed

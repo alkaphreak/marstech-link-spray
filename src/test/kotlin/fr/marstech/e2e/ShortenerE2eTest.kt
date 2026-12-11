@@ -1,5 +1,6 @@
 package fr.marstech.e2e
 
+import org.jsoup.Jsoup
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -23,6 +24,27 @@ internal class ShortenerE2eTest : E2eTest() {
         val stats = get("/api/url-shortener/$uid/stats").json()
         assertEquals(1, stats["clickCount"].asInt())
         assertEquals(0, stats["botClickCount"].asInt())
+    }
+
+    @Test
+    fun shouldTakeALinkDownThroughTheAdminPage() {
+        // Given a working short link (MLS-17)
+        val uid = createShortLink("https://example.com/takedown")
+        val admin = Admin()
+        val browser = mapOf("User-Agent" to "Mozilla/5.0 (Macintosh) Firefox/140.0")
+        assertEquals(302, get("/$uid", browser).statusCode())
+
+        // When the admin looks it up by its short URL and disables it
+        val page = Jsoup.parse(admin.get("/admin/links?id=${enc("http://localhost/$uid")}").body())
+        val toggle = page.selectFirst("form[action$=/toggle]")!!.attr("action")
+        assertEquals(302, admin.post(toggle, listOf("isEnabled" to "false")).statusCode())
+
+        // Then it and its stats answer 404 like an unknown link, without counting the click, until re-enabled
+        assertEquals(404, get("/$uid", browser).statusCode())
+        assertEquals(404, get("/api/url-shortener/$uid/stats").statusCode())
+        assertEquals(302, admin.post(toggle, listOf("isEnabled" to "true")).statusCode())
+        assertEquals(302, get("/$uid", browser).statusCode())
+        assertEquals(2, get("/api/url-shortener/$uid/stats").json()["clickCount"].asInt())
     }
 
     @Test

@@ -75,6 +75,7 @@ src/main/kotlin/fr/marstech/mtlinkspray/
 - `DashboardApiController` → `DashboardService` → `DashboardStore` (`MongoDashboardStore`, which also creates the unique slug index) — collection management
 - `ImageApiController` → `ImageService` → `ImageStore` (`MongoImageStore`) and `ImageStoragePort` (`DigitalOceanSpacesImageStorage`) — image storage (MLS-203)
 - `AdminApiKeyViewController` → `ApiKeyService` → `ApiKeyStore` (`MongoApiKeyStore` → `ApiKeyRepository`) — admin page to create/list/enable-disable per-app API keys (`/admin/api-keys`, HTTP Basic protected)
+- `AdminShortLinkViewController` → `ShortenerService` → `ShortLinkStore` — admin page to look up a short link (id or short URL) and disable/re-enable it, e.g. an abuse takedown (`/admin/links`, HTTP Basic protected, MLS-17)
 - `Md2PdfApiController` → `MarkdownToPdfService` — raw Markdown body to PDF, `X-Api-Key` (MLS-223)
 - `Pdf2MdApiController` → `PdfToMarkdownService` — raw PDF body to Markdown (PDFBox), `X-Api-Key` (MLS-196)
 - `OcrApiController` → `OcrService` — raw PNG/JPEG body, or a scanned PDF of one page rendered at 300 dpi (MLS-253), to text through a `tesseract` subprocess behind the `OcrEngine` port (`adapter/outbound/native/TesseractOcrEngine`, apt package in both Dockerfiles), one OCR at a time (503 when busy), anonymous per-IP quota lifted by `X-Api-Key` (429), web page `/ocr` (MLS-252) posting multipart to `ViewOcrController` `POST /ocr/results`, which renders a fragment through the same `OcrService` (htmx, MLS-289)
@@ -86,7 +87,7 @@ src/main/kotlin/fr/marstech/mtlinkspray/
 **Critical flows**:
 
 - Shorten URL: `GET /api/url-shortener/shorten?url=` (or `POST /api/url-shortener`, 201 Created, MLS-258) → `ShortenerApiController` → `ShortenerService` → `ShortLinkStore` (MongoDB)
-- Resolve short code: `GET /{code}` → `UrlRedirectController` → `ShortenerService` → redirect; the User-Agent is matched in memory by `BotUserAgents` (vendored patterns in `resources/bot-user-agents/`, refresh steps in its README): robots bump `botClickCount`, people `clickCount` and `lastClickedAt` (MLS-273)
+- Resolve short code: `GET /{code}` → `UrlRedirectController` → `ShortenerService` → redirect; the User-Agent is matched in memory by `BotUserAgents` (vendored patterns in `resources/bot-user-agents/`, refresh steps in its README): robots bump `botClickCount`, people `clickCount` and `lastClickedAt` (MLS-273); a disabled (`isEnabled`) or expired (`expiresAt`) link answers 404 like an unknown one, its stats too, with no click counted (MLS-17)
 - Create paste: `POST /api/paste` → `PasteApiController` (`PasteRequest.toDraft()`, `ClientContext`) → `PasteService` → `PasteStore`
 - API key on creation (MLS-292): `ApiKeyGateConfig` (`adapter/inbound/web/apikey`) registers `ApiKeyGate` on every route that
   stores a short link, a paste or a dashboard (`POST /api/url-shortener`, `GET`/`HEAD /api/url-shortener/shorten`, `GET /api/spray` (always
@@ -98,6 +99,7 @@ src/main/kotlin/fr/marstech/mtlinkspray/
 - Upload image: `POST /api/images` (header `X-Api-Key: {keyId}.{secret}`) → `ImageApiController` → `ImageService` (key checked through `ApiKeyResolver`) → `DigitalOceanSpacesImageStorage` → DO Spaces bucket `mt-mls-img-storage`
 - Download image: `GET /api/images/{id}` → `ImageApiController` streams bytes from DO Spaces (no redirect), enforces visibility/ownership
 - Manage API keys: `GET/POST /admin/api-keys` (HTTP Basic) → `AdminApiKeyViewController` → `ApiKeyService` (create/list/enable-disable)
+- Take a short link down: `GET /admin/links?id=` and `POST /admin/links/{id}/toggle` (HTTP Basic, CSRF) → `AdminShortLinkViewController` → `ShortenerService.setEnabled` → atomic `$set` of `isEnabled` (MLS-17)
 - Cron page: `GET /cron` → `ViewCronController` (no model); the page's JS calls `/api/cron/jobs` with the key typed in the page (sessionStorage), toggling a job is a `PUT` of the whole job with `isEnabled` flipped, API values rendered with `textContent` only (MLS-265)
 - Fingerprint page: `GET /fingerprint` → `ViewFingerprintController` (User-Agent, Accept-Language from the request) + client-side signals (Canvas, WebGL, audio, Intl, navigator, screen) hashed with `crypto.subtle`; nothing is sent or stored (MLS-254 phase A)
 

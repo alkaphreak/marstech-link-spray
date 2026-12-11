@@ -21,4 +21,7 @@ interface ShortLinkStore {
 
     /** Robots only bump their own counter, never the last-click date (MLS-273). */
     fun countBotClick(id: String)
+
+    /** Enables or disables a link in one atomic write; false when no link has this [id] (MLS-17). */
+    fun setEnabled(id: String, isEnabled: Boolean): Boolean
 }

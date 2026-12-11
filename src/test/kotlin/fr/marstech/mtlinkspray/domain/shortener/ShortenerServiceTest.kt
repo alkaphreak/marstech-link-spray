@@ -232,6 +232,83 @@ internal class ShortenerServiceTest {
     }
 
     @Test
+    fun getTargetOfDisabledLinkShouldThrowWithoutCounting() {
+        // Given a link taken down by an admin (MLS-17)
+        whenever(linkItemRepository.findById("abc")).thenReturn(Optional.of(storedLink("abc").apply { isEnabled = false }))
+
+        // When / Then: it answers as an unknown link, and no click is counted
+        Assertions.assertThrows(NoSuchElementException::class.java) { shortenerService.getTarget("abc", BROWSER_UA) }
+        verify(linkItemRepository, never()).findAndIncrementClickCountById(any(), any())
+        verify(linkItemRepository, never()).findAndIncrementBotClickCountById(any())
+    }
+
+    @Test
+    fun getTargetOfExpiredLinkShouldThrowWithoutCounting() {
+        // Given a link whose expiry date has passed
+        val expired = storedLink("abc").copy(expiresAt = LocalDateTime.now().minusMinutes(1))
+        whenever(linkItemRepository.findById("abc")).thenReturn(Optional.of(expired))
+
+        // When / Then
+        Assertions.assertThrows(NoSuchElementException::class.java) { shortenerService.getTarget("abc", BROWSER_UA) }
+        verify(linkItemRepository, never()).findAndIncrementClickCountById(any(), any())
+    }
+
+    @Test
+    fun getTargetOfLinkExpiringLaterShouldRedirect() {
+        // Given a link that expires tomorrow
+        val expiring = storedLink("abc").copy(expiresAt = LocalDateTime.now().plusDays(1))
+        whenever(linkItemRepository.findById("abc")).thenReturn(Optional.of(expiring))
+
+        // When / Then
+        Assertions.assertEquals("https://www.example.com", shortenerService.getTarget("abc", BROWSER_UA))
+    }
+
+    @Test
+    fun getStatsOfDisabledLinkShouldThrow() {
+        // Given a link taken down by an admin: its stats must not tell it apart from an unknown id (MLS-17)
+        whenever(linkItemRepository.findById("abc")).thenReturn(Optional.of(storedLink("abc", 42).apply { isEnabled = false }))
+
+        // When / Then
+        Assertions.assertThrows(NoSuchElementException::class.java) { shortenerService.getStats("abc") }
+    }
+
+    @Test
+    fun getLinkShouldReturnADisabledLink() {
+        // Given a disabled link: the admin page still shows it, counters included
+        whenever(linkItemRepository.findById("abc")).thenReturn(Optional.of(storedLink("abc").apply { isEnabled = false }))
+
+        // When
+        val link = shortenerService.getLink("abc")
+
+        // Then
+        Assertions.assertFalse(link.isEnabled)
+        Assertions.assertEquals("https://www.example.com", link.targetUrl)
+    }
+
+    @Test
+    fun setEnabledShouldWriteTheFlagAndReturnTheStoredLink() {
+        // Given
+        whenever(linkItemRepository.findAndSetIsEnabledById("abc", false)).thenReturn(1)
+        whenever(linkItemRepository.findById("abc")).thenReturn(Optional.of(storedLink("abc").apply { isEnabled = false }))
+
+        // When
+        val link = shortenerService.setEnabled("abc", false)
+
+        // Then
+        verify(linkItemRepository).findAndSetIsEnabledById("abc", false)
+        Assertions.assertFalse(link.isEnabled)
+    }
+
+    @Test
+    fun setEnabledOfUnknownLinkShouldThrow() {
+        // Given
+        whenever(linkItemRepository.findAndSetIsEnabledById("nope", false)).thenReturn(0)
+
+        // When / Then
+        Assertions.assertThrows(NoSuchElementException::class.java) { shortenerService.setEnabled("nope", false) }
+    }
+
+    @Test
     fun getStatsShouldReturnTheStoredCounter() {
         val lastClick = LocalDateTime.of(2026, 11, 9, 12, 0)
         whenever(linkItemRepository.findById("abc")).thenReturn(Optional.of(storedLink("abc", 42, lastClick, 7)))
