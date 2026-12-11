@@ -14,10 +14,11 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher
 
 /**
- * HTTP Basic auth restricted to the "/admin" path tree (currently: the API keys admin page - MLS-203).
+ * HTTP Basic auth restricted to the "/admin" path tree (the API keys page - MLS-203, the short links
+ * page - MLS-17, ...).
  * Every other route stays publicly accessible, matching the app's current behaviour before this
  * config was introduced. CSRF protection applies to the admin path tree only: a browser that has
- * cached the Basic credentials could otherwise be driven cross-site to create or toggle API keys.
+ * cached the Basic credentials could otherwise be driven cross-site to create or toggle API keys or links.
  * The admin forms use th:action, so Spring Security injects the token automatically. The public
  * forms (spray, paste, dashboard, ...) are unauthenticated and carry no token, so they stay exempt.
  */

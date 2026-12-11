@@ -18,4 +18,8 @@ interface LinkItemRepository : MongoRepository<LinkItem, String> {
     // Robots only bump their own counter, never the last-click date shown to the link's author (MLS-273)
     @Update("{ '\$inc': { 'botClickCount': 1 } }")
     fun findAndIncrementBotClickCountById(id: String): Long
+
+    // Atomic $set of the flag alone: author, history and counters stay as stored (MLS-17). Returns the matched count.
+    @Update("{ '\$set': { 'isEnabled': ?1 } }")
+    fun findAndSetIsEnabledById(id: String, isEnabled: Boolean): Long
 }

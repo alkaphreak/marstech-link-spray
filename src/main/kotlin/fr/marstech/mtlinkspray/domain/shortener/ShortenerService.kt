@@ -1,5 +1,6 @@
 package fr.marstech.mtlinkspray.domain.shortener
 import fr.marstech.mtlinkspray.domain.shared.ForbiddenException
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import java.time.LocalDateTime
 
@@ -37,29 +38,50 @@ class ShortenerService(
     }
 
     /**
-     * Get the target URL from the shortened UID and count the click, as a robot's when the User-Agent says so
+     * Get the target URL from the shortened UID and count the click, as a robot's when the User-Agent says so.
+     * A disabled or expired link answers as an unknown one, with no click counted (MLS-17).
      *
      * @param uid       the shortened UID
      * @param userAgent the request's User-Agent, read in memory and never stored (MLS-273)
      * @return the target URL
+     * @throws NoSuchElementException (404) when the link does not exist, is disabled or has expired
      */
     fun getTarget(
         uid: String,
         userAgent: String?,
-    ): String = findLink(uid).targetUrl
+    ): String = findActiveLink(uid).targetUrl
         .also {
             if (botUserAgents.isBot(userAgent)) shortLinkStore.countBotClick(uid)
             else shortLinkStore.countClick(uid, LocalDateTime.now())
         }
 
-    /** Click counts (people, robots) and last click date of a short link (MLS-261, MLS-273). */
+    /**
+     * Click counts (people, robots) and last click date of a short link (MLS-261, MLS-273). A disabled or expired
+     * link answers 404 here too, or the public stats would tell a takedown from an unknown id (MLS-17).
+     */
     fun getStats(uid: String): LinkStats =
-        findLink(uid).let { LinkStats(it.clickCount, it.lastClickedAt, it.botClickCount) }
+        findActiveLink(uid).let { LinkStats(it.clickCount, it.lastClickedAt, it.botClickCount) }
 
-    private fun findLink(uid: String): ShortLink = shortLinkStore.findById(uid)
-        ?: throw NoSuchElementException("Short link '$uid' does not exist")
+    /** The link as stored, disabled or expired included: for the admin page (MLS-17). */
+    fun getLink(uid: String): ShortLink = findLink(uid)
+
+    /** Enables or disables a link, e.g. to take it down after an abuse report (MLS-17). */
+    fun setEnabled(uid: String, isEnabled: Boolean): ShortLink {
+        if (!shortLinkStore.setEnabled(uid, isEnabled)) throw notFound(uid)
+        // Logs the stored id, never the raw request value (log injection)
+        return findLink(uid).also { log.info("Short link enabled set: id={}, enabled={}", it.id, it.isEnabled) }
+    }
+
+    private fun findLink(uid: String): ShortLink = shortLinkStore.findById(uid) ?: throw notFound(uid)
+
+    /** A disabled or expired link answers as an unknown one (MLS-17). */
+    private fun findActiveLink(uid: String): ShortLink =
+        findLink(uid).takeIf { it.isActiveAt(LocalDateTime.now()) } ?: throw notFound(uid)
+
+    private fun notFound(uid: String) = NoSuchElementException("Short link '$uid' does not exist")
 
     companion object {
+        private val log = LoggerFactory.getLogger(ShortenerService::class.java)
         private const val MAX_INSERT_ATTEMPTS = 3
         const val MALICIOUS_URL = "This URL is listed as a malware URL and cannot be shortened"
     }
