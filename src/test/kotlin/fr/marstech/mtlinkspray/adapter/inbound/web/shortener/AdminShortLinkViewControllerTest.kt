@@ -5,6 +5,7 @@ import fr.marstech.mtlinkspray.config.SecurityConfig
 import fr.marstech.mtlinkspray.domain.shortener.ShortLink
 import fr.marstech.mtlinkspray.domain.shortener.ShortenerService
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
@@ -77,6 +78,17 @@ class AdminShortLinkViewControllerTest {
             .andExpect(status().isOk)
             .andExpect(model().attributeDoesNotExist("link"))
             .andExpect(content().string(containsString("No short link has the id")))
+    }
+
+    @Test
+    fun getLinksShouldNotHideAStoreFailureAsAnUnknownId() {
+        // Given
+        `when`(shortenerService.getLink("aB3xY9")).thenThrow(IllegalStateException("MongoDB unavailable"))
+
+        // When / Then
+        mockMvc.perform(get("/admin/links").param("id", "aB3xY9").with(admin))
+            .andExpect(status().is5xxServerError)
+            .andExpect(content().string(not(containsString("MongoDB unavailable"))))
     }
 
     @Test

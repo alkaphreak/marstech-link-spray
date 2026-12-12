@@ -300,9 +300,24 @@ internal class ShortenerServiceTest {
     }
 
     @Test
+    fun setEnabledToTheCurrentStateShouldSucceed() {
+        // Given a link already disabled: the update modifies nothing but the link exists (stale form, double submit)
+        whenever(linkItemRepository.findAndSetIsEnabledById("abc", false)).thenReturn(0)
+        whenever(linkItemRepository.existsById("abc")).thenReturn(true)
+        whenever(linkItemRepository.findById("abc")).thenReturn(Optional.of(storedLink("abc").apply { isEnabled = false }))
+
+        // When
+        val link = shortenerService.setEnabled("abc", false)
+
+        // Then
+        Assertions.assertFalse(link.isEnabled)
+    }
+
+    @Test
     fun setEnabledOfUnknownLinkShouldThrow() {
         // Given
         whenever(linkItemRepository.findAndSetIsEnabledById("nope", false)).thenReturn(0)
+        whenever(linkItemRepository.existsById("nope")).thenReturn(false)
 
         // When / Then
         Assertions.assertThrows(NoSuchElementException::class.java) { shortenerService.setEnabled("nope", false) }

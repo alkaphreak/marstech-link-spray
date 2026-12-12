@@ -42,6 +42,8 @@ internal class ShortenerE2eTest : E2eTest() {
         // Then it and its stats answer 404 like an unknown link, without counting the click, until re-enabled
         assertEquals(404, get("/$uid", browser).statusCode())
         assertEquals(404, get("/api/url-shortener/$uid/stats").statusCode())
+        // A repeated submission (already disabled) still succeeds: the update modifies nothing but the link exists
+        assertEquals(302, admin.post(toggle, listOf("isEnabled" to "false")).statusCode())
         assertEquals(302, admin.post(toggle, listOf("isEnabled" to "true")).statusCode())
         assertEquals(302, get("/$uid", browser).statusCode())
         assertEquals(2, get("/api/url-shortener/$uid/stats").json()["clickCount"].asInt())

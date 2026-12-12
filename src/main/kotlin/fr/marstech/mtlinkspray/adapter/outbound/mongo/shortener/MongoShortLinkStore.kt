@@ -35,8 +35,9 @@ class MongoShortLinkStore(private val repository: LinkItemRepository) : ShortLin
         repository.findAndIncrementBotClickCountById(id)
     }
 
+    /** The update returns the modified count: a link already in that state modifies nothing but exists. */
     override fun setEnabled(id: String, isEnabled: Boolean): Boolean =
-        repository.findAndSetIsEnabledById(id, isEnabled) > 0
+        repository.findAndSetIsEnabledById(id, isEnabled) > 0 || repository.existsById(id)
 }
 
 fun LinkItem.toDomain() = ShortLink(

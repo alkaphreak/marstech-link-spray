@@ -33,7 +33,14 @@ class AdminShortLinkViewController(
         val linkId = id?.let(::toLinkId)?.takeIf { it.isNotEmpty() } ?: return modelAndView
         return modelAndView
             .addObject("searchedId", linkId)
-            .addObject("link", runCatching { shortenerService.getLink(linkId) }.getOrNull())
+            .addObject("link", findLink(linkId))
+    }
+
+    /** Null only for an unknown id: any other failure (e.g. MongoDB down) reaches the error handler. */
+    private fun findLink(id: String) = try {
+        shortenerService.getLink(id)
+    } catch (_: NoSuchElementException) {
+        null
     }
 
     @PostMapping("/{id}/toggle")
