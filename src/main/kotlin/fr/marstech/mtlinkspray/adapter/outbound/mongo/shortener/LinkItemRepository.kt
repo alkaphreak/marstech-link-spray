@@ -11,11 +11,15 @@ interface LinkItemRepository : MongoRepository<LinkItem, String> {
     @Query(value = "{}", fields = "{ '_id' : 1 }")
     fun findAllIds(): List<String>
 
-    // Atomic $inc: a read-modify-write save() would lose concurrent clicks (MLS-261). Returns the matched count.
+    // Atomic $inc: a read-modify-write save() would lose concurrent clicks (MLS-261). Returns the modified count ($inc always modifies).
     @Update("{ '\$inc': { 'clickCount': 1 }, '\$set': { 'lastClickedAt': ?1 } }")
     fun findAndIncrementClickCountById(id: String, clickedAt: LocalDateTime): Long
 
     // Robots only bump their own counter, never the last-click date shown to the link's author (MLS-273)
     @Update("{ '\$inc': { 'botClickCount': 1 } }")
     fun findAndIncrementBotClickCountById(id: String): Long
+
+    // Atomic $set of the flag alone: author, history and counters stay as stored (MLS-17). Returns the modified count: 0 when the flag already had that value.
+    @Update("{ '\$set': { 'isEnabled': ?1 } }")
+    fun findAndSetIsEnabledById(id: String, isEnabled: Boolean): Long
 }

@@ -34,6 +34,10 @@ class MongoShortLinkStore(private val repository: LinkItemRepository) : ShortLin
     override fun countBotClick(id: String) {
         repository.findAndIncrementBotClickCountById(id)
     }
+
+    /** The update returns the modified count: a link already in that state modifies nothing but exists. */
+    override fun setEnabled(id: String, isEnabled: Boolean): Boolean =
+        repository.findAndSetIsEnabledById(id, isEnabled) > 0 || repository.existsById(id)
 }
 
 fun LinkItem.toDomain() = ShortLink(
@@ -43,6 +47,8 @@ fun LinkItem.toDomain() = ShortLink(
     clickCount = clickCount,
     lastClickedAt = lastClickedAt,
     botClickCount = botClickCount,
+    isEnabled = isEnabled,
+    expiresAt = expiresAt,
 )
 
 /** A new enabled link with no author, history or metadata, as the shortener has always stored them. */

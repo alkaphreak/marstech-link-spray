@@ -10,4 +10,11 @@ data class ShortLink(
     val lastClickedAt: LocalDateTime? = null,
     /** Redirects requested by robots, kept out of [clickCount] (MLS-273). */
     val botClickCount: Long = 0,
-)
+    /** A disabled link no longer redirects, e.g. taken down after an abuse report (MLS-17). */
+    val isEnabled: Boolean = true,
+    /** Past this date the link no longer redirects; never set by the shortener today (MLS-17). */
+    val expiresAt: LocalDateTime? = null,
+) {
+    /** Whether the link redirects at [now]: enabled and not expired. */
+    fun isActiveAt(now: LocalDateTime): Boolean = isEnabled && (expiresAt == null || now.isBefore(expiresAt))
+}

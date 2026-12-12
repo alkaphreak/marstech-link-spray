@@ -1,0 +1,108 @@
+<!--/*@thymesVar id="searchedId" type="java.lang.String"*/-->
+<!--/*@thymesVar id="link" type="fr.marstech.mtlinkspray.domain.shortener.ShortLink"*/-->
+<!DOCTYPE html>
+<html data-bs-theme="dark" lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{index.html :: html-head}">
+    <title></title>
+</head>
+<body>
+
+<header th:replace="~{index.html :: body-header}">
+    <!-- nav bar-->
+</header>
+<main id="main">
+
+<section class="intro-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col">
+                <h3>Short Links - Admin</h3>
+                <p>Look up a short link and disable it, e.g. after an abuse report: a disabled link answers 404,
+                    like an unknown one (MLS-17).</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content-section" th:with="view=${T(fr.marstech.mtlinkspray.adapter.inbound.web.common.ViewNameEnum).ADMIN_LINKS}">
+    <div class="container">
+
+        <!-- Lookup form -->
+        <div class="row">
+            <div class="col">
+                <form accept-charset="UTF-8" action="/admin/links" method="get"
+                      th:action="@{'/'+${view.getViewName()}}">
+                    <div class="mb-3">
+                        <label class="form-label" for="input-id">Link id or short URL</label>
+                        <input class="form-control" id="input-id" name="id"
+                               placeholder="e.g. aB3xY9 or https://sol4.app/aB3xY9"
+                               th:value="${searchedId}" type="text"/>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Look up</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Unknown id -->
+        <div class="row mt-4" th:if="${searchedId != null and link == null}">
+            <div class="col">
+                <div class="alert alert-info" role="alert">
+                    No short link has the id <strong th:text="${searchedId}">aB3xY9</strong>.
+                </div>
+            </div>
+        </div>
+
+        <!-- Found link -->
+        <div class="row mt-4" th:if="${link}">
+            <div class="col">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Id</th>
+                        <th scope="col">Target</th>
+                        <th scope="col">Created</th>
+                        <th scope="col">Expires</th>
+                        <th scope="col">Clicks (people / robots)</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td th:text="${link.id}">aB3xY9</td>
+                        <td class="text-break" th:text="${link.targetUrl}">https://example.com</td>
+                        <td th:text="${link.creationDate}">2026-12-11</td>
+                        <td th:text="${link.expiresAt} ?: 'Never'">Never</td>
+                        <td th:text="${link.clickCount} + ' / ' + ${link.botClickCount}">0 / 0</td>
+                        <td>
+                                <span class="badge"
+                                      th:classappend="${link.isEnabled} ? 'text-bg-success' : 'text-bg-secondary'"
+                                      th:text="${link.isEnabled} ? 'Enabled' : 'Disabled'">
+                                    Enabled
+                                </span>
+                        </td>
+                        <td>
+                            <form method="post"
+                                  th:action="@{'/admin/links/' + ${link.id} + '/toggle'}">
+                                <input name="isEnabled" th:value="${!link.isEnabled}" type="hidden"/>
+                                <button class="btn btn-sm" type="submit"
+                                        th:classappend="${link.isEnabled} ? 'btn-outline-danger' : 'btn-outline-secondary'"
+                                        th:text="${link.isEnabled} ? 'Disable' : 'Enable'">
+                                    Disable
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+</main>
+<div class="d-none" th:replace="~{index.html :: footer-div-script}">
+</div>
+</body>
+</html>
