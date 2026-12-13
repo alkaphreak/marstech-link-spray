@@ -191,7 +191,7 @@ no instance on it. A late MacBook image keeps serving the versions it knows.
 | Worker busy (`NativeWorkPermit` taken) | It does not fetch; another worker or the queue keeps the job |
 | Call timeout                           | Light calls 5 s; native calls 30 s (a 15 s OCR page plus the Spaces round trips), then 503 |
 | Synadia down                           | Local modules keep working; delegated modules answer 503; the rate limit fails open (logged at WARN); health check `/` does not depend on NATS |
-| Admin login on two public instances    | Before step E, the CSRF token moves from the HTTP session to a cookie (`CookieCsrfTokenRepository`), or the load balancer gets session affinity |
+| Admin login on two public instances    | Before step E, the CSRF token moves from the HTTP session to a cookie (`CookieCsrfTokenRepository`) and the one-time API key is rendered in the POST response instead of a flash attribute (MLS-285); App Platform offers no session affinity |
 
 ### Consequences
 

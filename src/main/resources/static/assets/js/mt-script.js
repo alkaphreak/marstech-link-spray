@@ -36,6 +36,11 @@ const appendAlert = (message, type, alertPlaceholder) => {
 };
 
 // Declarative behaviors, replacing inline on* handlers (blocked by the Content-Security-Policy)
+// A page rendered by a POST (one-time API key, MLS-285) swaps its history entry for a GET, so F5
+// reloads the page instead of resubmitting the form
+const replaceUrl = document.querySelector('[data-replace-url]')?.dataset.replaceUrl;
+if (replaceUrl) history.replaceState(null, '', replaceUrl);
+
 document.addEventListener('click', event => {
     const copyInput = event.target.closest('[data-copy-input]');
     if (copyInput) void copyFormInputValueToClipboard(copyInput.dataset.copyInput, 'liveAlertPlaceholder');

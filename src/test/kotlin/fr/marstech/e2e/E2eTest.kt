@@ -108,8 +108,9 @@ abstract class E2eTest {
         /** Creates a key through the admin page and returns the raw `{keyId}.{secret}` shown once. */
         fun createApiKey(namespace: String, name: String = "e2e-$namespace"): String {
             val created = post("/admin/api-keys", listOf("name" to name, "namespace" to namespace))
-            check(created.statusCode() == 302) { "key creation answered ${created.statusCode()}" }
-            return Jsoup.parse(get("/admin/api-keys").body()).selectFirst("pre")!!.text()
+            check(created.statusCode() == 200) { "key creation answered ${created.statusCode()}" }
+            check(created.headers().allValues("set-cookie").none { it.startsWith("JSESSIONID=") }) { "key creation opened an HTTP session" }
+            return Jsoup.parse(created.body()).selectFirst("pre")!!.text()
         }
     }
 

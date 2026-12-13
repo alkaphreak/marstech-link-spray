@@ -191,6 +191,14 @@ class GlobalRestExceptionHandler(
     fun handleQuotaExceeded(e: QuotaExceededException, request: WebRequest): ResponseEntity<ErrorResponse> =
         domainError(TOO_MANY_REQUESTS, e, request, HttpHeaders().apply { set(HttpHeaders.RETRY_AFTER, e.retryAfterSeconds.toString()) })
 
+    // A browser form refused by a domain rule (taken namespace, replayed API key regeneration) gets the
+    // error page with a 400, not raw JSON (MLS-285); API clients keep the JSON handler
+    @ExceptionHandler(IllegalArgumentException::class, produces = [TEXT_HTML_VALUE])
+    fun handleIllegalArgumentPage(e: IllegalArgumentException): ModelAndView =
+        ModelAndView(ERROR.viewName, BAD_REQUEST)
+            .addObject("viewNameEnum", ERROR)
+            .addObject("errorMessage", e.message)
+
     @ExceptionHandler(QuotaExceededException::class, produces = [TEXT_HTML_VALUE])
     fun handleQuotaExceededPage(e: QuotaExceededException, response: HttpServletResponse): ModelAndView {
         response.setHeader(HttpHeaders.RETRY_AFTER, e.retryAfterSeconds.toString())

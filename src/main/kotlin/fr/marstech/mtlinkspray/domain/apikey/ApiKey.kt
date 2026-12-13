@@ -1,6 +1,8 @@
 package fr.marstech.mtlinkspray.domain.apikey
 
+import java.security.MessageDigest
 import java.time.LocalDateTime
+import java.util.HexFormat
 import java.util.UUID
 
 /**
@@ -19,4 +21,11 @@ data class ApiKey(
     val namespace: String,
     val creationDate: LocalDateTime = LocalDateTime.now(),
     val isEnabled: Boolean = true,
-)
+) {
+    /**
+     * Non-secret tag of the current secret, sent back by the regenerate form so a replayed
+     * submission (F5 on the result page) is refused instead of rotating the key again (MLS-285).
+     */
+    val secretFingerprint: String
+        get() = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(secretHash.toByteArray())).take(16)
+}
