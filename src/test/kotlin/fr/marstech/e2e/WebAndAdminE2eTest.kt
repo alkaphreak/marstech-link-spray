@@ -111,6 +111,9 @@ internal class WebAndAdminE2eTest : E2eTest() {
         assertEquals(401, works(rawKey))
         assertEquals(302, admin.post(toggle, listOf("isEnabled" to "true")).statusCode())
         assertEquals(200, works(rawKey))
+        // Re-toggling to the current state (stale form, double submit) still redirects (MLS-296)
+        assertEquals(302, admin.post(toggle, listOf("isEnabled" to "true")).statusCode())
+        assertEquals(200, works(rawKey))
 
         assertEquals(302, admin.post(regenerate, emptyList()).statusCode())
         val newKey = Jsoup.parse(admin.get("/admin/api-keys").body()).selectFirst("pre")!!.text()

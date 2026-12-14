@@ -23,6 +23,7 @@ class MongoApiKeyStore(
     override fun updateSecretHash(id: String, secretHash: String): Boolean =
         repository.findAndSetSecretHashById(id, secretHash) > 0
 
+    /** The update returns the modified count: a key already in that state modifies nothing but exists (MLS-296). */
     override fun updateEnabled(id: String, isEnabled: Boolean): Boolean =
-        repository.findAndSetIsEnabledById(id, isEnabled) > 0
+        repository.findAndSetIsEnabledById(id, isEnabled) > 0 || repository.existsById(id)
 }
