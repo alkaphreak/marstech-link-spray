@@ -7,6 +7,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Re-toggling an API key to the state it already has (stale admin form, double submit) no longer answers 404
+  (MLS-296)
+
 ## [2.1.0] - 2026-12-13
 
 ### Added

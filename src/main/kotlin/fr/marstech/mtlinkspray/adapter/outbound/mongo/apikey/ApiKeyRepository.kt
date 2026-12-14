@@ -8,7 +8,7 @@ interface ApiKeyRepository : MongoRepository<ApiKeyEntity, String> {
     fun findByNamespace(namespace: String): Optional<ApiKeyEntity>
 
     // Single-field updates: a full save() of a stale document would revert a concurrent change
-    // (e.g. a toggle restoring a just-rotated secret). Both return the matched count.
+    // (e.g. a toggle restoring a just-rotated secret). Both return the modified count: 0 when the value is unchanged (MLS-296).
     @Update("{ '\$set': { 'secretHash': ?1 } }")
     fun findAndSetSecretHashById(id: String, secretHash: String): Long
 
