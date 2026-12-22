@@ -7,7 +7,7 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <!-- https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-parent -->
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -59,10 +59,10 @@
         <kotlin.version>2.5.0</kotlin.version>
         <!-- htmx 4 (MLS-289): bump together with the script path in templates/index.html :: html-head -->
         <htmx.version>4.0.2</htmx.version>
-        <htmx-spring-boot.version>6.0.1</htmx-spring-boot.version>
+        <htmx-spring-boot.version>6.1.1</htmx-spring-boot.version>
         <commonmark.version>0.33.0</commonmark.version>
         <!-- MLS-264 (Spring AI agent action) aligns on this version -->
-        <spring-ai.version>2.1.0</spring-ai.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
         <kotlin.compiler.incremental>true</kotlin.compiler.incremental>
         <!--suppress XmlUnresolvedReference -->
         <sonar.organization>${env.SONAR_ORGANIZATION}</sonar.organization>
@@ -296,7 +296,7 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
-            <version>2.60.4</version>
+            <version>2.61.3</version>
         </dependency>
         <!-- IP tools (MLS-113): reads the DB-IP Lite country and ASN mmdb databases -->
         <!-- https://mvnrepository.com/artifact/com.maxmind.db/maxmind-db -->
@@ -338,7 +338,7 @@
         <dependency>
             <groupId>io.github.openhtmltopdf</groupId>
             <artifactId>openhtmltopdf-pdfbox</artifactId>
-            <version>1.2.4</version>
+            <version>1.2.8</version>
         </dependency>
         <!-- pdf2md (MLS-196): same PDFBox as openhtmltopdf-pdfbox, declared since it is used directly -->
         <!-- https://mvnrepository.com/artifact/org.apache.pdfbox/pdfbox -->
