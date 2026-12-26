@@ -7,10 +7,17 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-26
+
 ### Fixed
 
 - Re-toggling an API key to the state it already has (stale admin form, double submit) no longer answers 404
   (MLS-296)
+
+### Dependencies
+
+- Spring Boot 4.2.0 → 4.2.1, Spring AI 2.1.0 → 2.1.1, htmx-spring-boot 6.0.1 → 6.1.1, AWS SDK S3 2.59.16 → 2.61.3,
+  openhtmltopdf-pdfbox 1.2.2 → 1.2.8, and Maven 3.10.2 → 3.10.3 in the wrapper (Dependabot maven group, #327, #329)
 
 ## [2.1.0] - 2026-12-13
 
