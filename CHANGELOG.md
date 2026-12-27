@@ -12,6 +12,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The site no longer runs on virtual threads: on the single-CPU production instance, one blocked thread could freeze
   the whole application without any error (possible cause of the 2026-12-26 outage, not confirmed, MLS-300)
 - With MongoDB unreachable, a request fails after 15 s instead of 30 s; request threads are capped at 50 (MLS-300)
+- More than four DNS propagation checks at once answer 503 with a retry message, and URLhaus checks share 20 workers
+  (MLS-300)
 - The App Platform template restarts an instance that stops answering, through `/actuator/health/liveness`, and sends an
   alert on a restart (MLS-300)
 

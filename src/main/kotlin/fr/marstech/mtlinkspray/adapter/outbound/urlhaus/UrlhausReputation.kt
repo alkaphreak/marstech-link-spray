@@ -14,8 +14,10 @@ import java.net.http.HttpResponse
 import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.Callable
-import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit.MILLISECONDS
+import java.util.concurrent.TimeUnit.SECONDS
 import kotlin.text.Charsets.UTF_8
 
 /**
@@ -40,6 +42,11 @@ class UrlhausReputation internal constructor(
     private val log = LoggerFactory.getLogger(javaClass)
     private val json = JsonMapper.builder().build()
 
+    // Shared by every spray (512 MB instance, MLS-300). Daemon threads that end when idle: no shutdown needed.
+    private val pool = ThreadPoolExecutor(
+        MAX_PARALLEL, MAX_PARALLEL, 30, SECONDS, LinkedBlockingQueue(), Thread.ofPlatform().daemon().factory()
+    ).apply { allowCoreThreadTimeOut(true) }
+
     @Volatile
     private var pausedUntil = 0L
 
@@ -52,19 +59,18 @@ class UrlhausReputation internal constructor(
     override fun isMalicious(url: String): Boolean = verdict(url) ?: false
 
     /**
-     * Checks the uncached [urls] in parallel, [MAX_PARALLEL] at a time, under one [SPRAY_DEADLINE]: a spray
-     * stays far below App Platform's 30 s request cut (MLS-253). A URL still unanswered at the deadline passes.
+     * Checks the uncached [urls] in parallel, [MAX_PARALLEL] at a time for the whole instance, under one
+     * [SPRAY_DEADLINE]: a spray stays far below App Platform's 30 s request cut (MLS-253). A URL still unanswered at the deadline passes,
+     * even when other sprays kept the workers busy: accepted, the write quota bounds them (MLS-161).
      */
     override fun anyMalicious(urls: Collection<String>): Boolean {
         if (urls.any { verdicts.getIfPresent(it) == true }) return true
         val unknown = urls.distinct().filter { verdicts.getIfPresent(it) == null }
         if (unknown.size <= 1) return unknown.any(::isMalicious)
-        Executors.newFixedThreadPool(MAX_PARALLEL, Thread.ofPlatform().daemon().factory()).use { pool ->
-            val futures = pool.invokeAll(unknown.map { Callable { verdict(it) } }, sprayDeadline.toMillis(), MILLISECONDS)
-            futures.count { it.isCancelled }.takeIf { it > 0 }
-                ?.let { log.warn("URLhaus spray deadline hit, {} of {} URLs allowed unchecked", it, futures.size) }
-            return futures.any { !it.isCancelled && runCatching { it.get() }.getOrNull() == true }
-        }
+        val futures = pool.invokeAll(unknown.map { Callable { verdict(it) } }, sprayDeadline.toMillis(), MILLISECONDS)
+        futures.count { it.isCancelled }.takeIf { it > 0 }
+            ?.let { log.warn("URLhaus spray deadline hit, {} of {} URLs allowed unchecked", it, futures.size) }
+        return futures.any { !it.isCancelled && runCatching { it.get() }.getOrNull() == true }
     }
 
     private fun verdict(url: String): Boolean? {
@@ -113,7 +119,7 @@ class UrlhausReputation internal constructor(
         private val TIMEOUT = Duration.ofSeconds(3)
         private val SPRAY_DEADLINE = Duration.ofSeconds(8)
         private val PAUSE = Duration.ofMinutes(1)
-        private const val MAX_PARALLEL = 10
+        internal const val MAX_PARALLEL = 20
         private const val MAX_CACHED_URLS = 10_000L
     }
 }

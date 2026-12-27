@@ -1,9 +1,11 @@
 package fr.marstech.mtlinkspray.adapter.inbound.web.devtools
+import fr.marstech.mtlinkspray.domain.shared.BusyException
 import fr.marstech.mtlinkspray.adapter.inbound.web.common.ThymeleafViewControllerInterface
 import fr.marstech.mtlinkspray.adapter.inbound.web.common.ViewNameEnum.DNS
 import fr.marstech.mtlinkspray.domain.devtools.DnsService
 import jakarta.validation.Validator
 import org.springframework.http.HttpStatus.BAD_REQUEST
+import org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -49,6 +51,8 @@ class ViewDnsController(
             }
         } catch (e: IllegalArgumentException) {
             fragment.addObject("error", e.message ?: "Invalid name or IP").apply { status = BAD_REQUEST }
+        } catch (e: BusyException) {
+            fragment.addObject("error", e.message).apply { status = SERVICE_UNAVAILABLE }
         }
     }
 

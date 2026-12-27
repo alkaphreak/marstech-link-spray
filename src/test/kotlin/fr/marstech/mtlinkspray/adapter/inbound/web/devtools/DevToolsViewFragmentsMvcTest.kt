@@ -11,6 +11,7 @@ import fr.marstech.mtlinkspray.domain.devtools.IpInfo
 import fr.marstech.mtlinkspray.domain.devtools.IpService
 import fr.marstech.mtlinkspray.domain.devtools.RandomNumber
 import fr.marstech.mtlinkspray.domain.devtools.RandomNumberService
+import fr.marstech.mtlinkspray.domain.shared.BusyException
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
@@ -77,6 +78,18 @@ class DevToolsViewFragmentsMvcTest {
             .andExpect(status().isOk)
             .andExpect(content().string(containsString("(no record)")))
             .andExpect(content().string(containsString("Resolvers disagree")))
+    }
+
+    @Test
+    fun shouldRenderBusyFragmentWith503WhenTooManyPropagationsRun() {
+        // Given
+        whenever(dnsService.propagation("example.com", "A")).thenThrow(BusyException("Too many propagation checks"))
+
+        // When / Then
+        mockMvc.perform(get("/dns/results").param("name", "example.com").param("type", "A").param("mode", "propagation"))
+            .andExpect(status().isServiceUnavailable)
+            .andExpect(content().string(containsString("Too many propagation checks")))
+            .andExpect(content().string(not(containsString("<html"))))
     }
 
     @Test

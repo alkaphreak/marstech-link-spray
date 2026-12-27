@@ -1,4 +1,5 @@
 package fr.marstech.mtlinkspray.adapter.inbound.web.devtools
+import fr.marstech.mtlinkspray.domain.shared.BusyException
 import fr.marstech.mtlinkspray.domain.devtools.DnsLookupResult
 import fr.marstech.mtlinkspray.domain.devtools.DnsPropagationResult
 import fr.marstech.mtlinkspray.MtLinkSprayApplication
@@ -101,6 +102,13 @@ class DnsApiControllerTest {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.consistent").value(true))
             .andExpect(jsonPath("$.results[0].resolver").value("Cloudflare"))
+    }
+
+    @Test
+    fun shouldAnswer503WhenTooManyPropagationsRun() {
+        `when`(dnsService.propagation(EXAMPLE, "A")).thenThrow(BusyException("Too many propagation checks"))
+
+        mockMvc.perform(get("$DNS_PATH/propagation").param("name", EXAMPLE)).andExpect(status().isServiceUnavailable)
     }
 
     private fun response(name: String, type: String) =
