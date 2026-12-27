@@ -59,7 +59,7 @@ class UrlhausReputation internal constructor(
         if (urls.any { verdicts.getIfPresent(it) == true }) return true
         val unknown = urls.distinct().filter { verdicts.getIfPresent(it) == null }
         if (unknown.size <= 1) return unknown.any(::isMalicious)
-        Executors.newFixedThreadPool(MAX_PARALLEL, Thread.ofVirtual().factory()).use { pool ->
+        Executors.newFixedThreadPool(MAX_PARALLEL, Thread.ofPlatform().daemon().factory()).use { pool ->
             val futures = pool.invokeAll(unknown.map { Callable { verdict(it) } }, sprayDeadline.toMillis(), MILLISECONDS)
             futures.count { it.isCancelled }.takeIf { it > 0 }
                 ?.let { log.warn("URLhaus spray deadline hit, {} of {} URLs allowed unchecked", it, futures.size) }

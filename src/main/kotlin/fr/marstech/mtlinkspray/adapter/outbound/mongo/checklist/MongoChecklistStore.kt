@@ -31,7 +31,7 @@ class MongoChecklistStore(
     // Off the event thread: without MongoDB (tests, outage) each createIndex waits for the server-selection timeout.
     @EventListener(ApplicationReadyEvent::class)
     fun startIndexCreation() {
-        Thread.ofVirtual().name("checklist-indexes").start(::createIndexes)
+        Thread.ofPlatform().daemon().name("checklist-indexes").start(::createIndexes)
     }
 
     internal fun createIndexes() {

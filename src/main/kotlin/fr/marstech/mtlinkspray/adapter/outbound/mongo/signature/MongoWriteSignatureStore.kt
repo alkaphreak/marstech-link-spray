@@ -31,7 +31,7 @@ class MongoWriteSignatureStore(
     // Off the startup thread: an unreachable MongoDB (test profile) must neither block nor fail startup.
     @EventListener(ApplicationReadyEvent::class)
     fun onApplicationReady() {
-        retentionIndexThread = Thread.ofVirtual().name("write-signature-ttl-index").start { createRetentionIndexWithRetry() }
+        retentionIndexThread = Thread.ofPlatform().daemon().name("write-signature-ttl-index").start { createRetentionIndexWithRetry() }
     }
 
     private var retentionIndexThread: Thread? = null

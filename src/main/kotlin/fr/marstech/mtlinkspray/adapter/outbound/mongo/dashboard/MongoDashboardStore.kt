@@ -51,7 +51,7 @@ class MongoDashboardStore(
     // Off the startup thread: an unreachable MongoDB (test profile) must neither block nor fail startup.
     @EventListener(ApplicationReadyEvent::class)
     fun onApplicationReady() {
-        slugIndexThread = Thread.ofVirtual().name("dashboard-slug-index").start { createSlugIndexWithRetry() }
+        slugIndexThread = Thread.ofPlatform().daemon().name("dashboard-slug-index").start { createSlugIndexWithRetry() }
     }
 
     // A closed context (devtools restart, evicted test context) must not keep retrying against a closed MongoClient

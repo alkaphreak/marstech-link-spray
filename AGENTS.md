@@ -258,6 +258,21 @@ rtk mvn test -f pom.xml
   threads sized on the host cores made OCR twice as slow). No local Docker daemon: run it on AlkaNaz
   (`sudo -n /usr/local/bin/docker`, Marstech-Configs `llm/instructions/runners.md`), then confirm on prod after
   the release. App Platform cuts a request at about 30 s with a 504 (MLS-253)
+- **No virtual threads** (MLS-300): prod has 1 vCPU, so one carrier thread; on Java 25 a virtual thread waiting inside
+  a static initializer still pins it and the whole app can hang with no log. Use `Thread.ofPlatform().daemon()`
+  (`ArchitectureTest` fails otherwise)
+- **Hung instance** (MLS-300): `health_check` only stops the traffic, `liveness_health_check` restarts the instance.
+  `.do/deploy.template.yaml` is only read when an app is created: the prod app's own spec is changed separately.
+  To find the cause of a hang (never tried yet): `doctl apps console <app id> alkaphreak-marstech-link-spray`, then
+  `kill -3 1`, and read the thread dump in `doctl apps logs <app id> --type run`
+  (`run_restarted` once it has restarted). The liveness check leaves about
+  2 min for it; if hangs come back, remove that check from the prod spec for the time of a capture
+- **Check after a release**: one request at a time, a few seconds apart, for the first two minutes (`/api/version`,
+  `/actuator/health`, then the pages): never a burst on a cold instance (2026-12-26 outage, MLS-300)
+- **Rollback** (never tried): set the image tag of the prod app to the previous `vX.Y.Z` instead of `latest` (App
+  Platform settings, or the app spec), which redeploys it; put `latest` back with the next release, otherwise
+  `release.yml` redeploys the old image. Images up to `v2.1.1` run on virtual threads: also set the
+  `SPRING_THREADS_VIRTUAL_ENABLED=false` variable (it covers the requests, not the five uses hard-coded there)
 - **Changelog**: move `[Unreleased]` into `[X.Y.Z]` (changelogger skill) and merge it before dispatching
   `release.yml`, which never edits `CHANGELOG.md` (v0.6.6, v0.7.0 and v0.8.0 shipped without a section, MLS-254)
 - **Release bump**: choose `release.yml`'s `bump` input by semver from what the release holds, never the

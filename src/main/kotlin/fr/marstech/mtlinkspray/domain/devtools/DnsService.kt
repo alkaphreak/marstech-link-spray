@@ -16,7 +16,7 @@ class DnsService(private val dnsClient: DnsClient) {
     /** The same query on every [fr.marstech.mtlinkspray.domain.devtools.PublicDnsResolver], in parallel. */
     fun propagation(name: String, type: String): DnsPropagationResult {
         val recordType = type.uppercase()
-        val results = Executors.newVirtualThreadPerTaskExecutor().use { executor ->
+        val results = Executors.newFixedThreadPool(PublicDnsResolver.entries.size, Thread.ofPlatform().daemon().factory()).use { executor ->
             PublicDnsResolver.entries
                 .map { executor.submit<DnsLookupResult> { query(it, name, recordType) } }
                 .map { it.get() }
