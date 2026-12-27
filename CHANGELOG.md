@@ -7,6 +7,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-26
+
 ### Fixed
 
 - The site no longer runs on virtual threads: on the single-CPU production instance, one blocked thread could freeze
