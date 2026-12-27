@@ -16,9 +16,15 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices
 import fr.marstech.mtlinkspray.config.module.ConditionalOnModule
 import fr.marstech.mtlinkspray.config.module.Module
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.springframework.core.task.SimpleAsyncTaskExecutor
+import org.springframework.core.task.VirtualThreadTaskExecutor
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Service
+import java.io.File
+import java.util.Properties
+import java.util.concurrent.Executors
 
 /** ADR 0007 rules, checked unfrozen since MLS-276 emptied the violation store. */
 internal class ArchitectureTest {
@@ -28,6 +34,19 @@ internal class ArchitectureTest {
         .importPackages("fr.marstech.mtlinkspray")
 
     private fun moduleOf(packageName: String) = Module.ofPackage(packageName)
+
+    /** MLS-300: one carrier thread on the 1 vCPU prod instance, a pinned virtual thread can freeze every other one. */
+    @Test
+    fun productionCodeShouldNotUseVirtualThreads() {
+        noClasses().should().callMethod(Thread::class.java, "ofVirtual")
+            .orShould().callMethod(Thread::class.java, "startVirtualThread", Runnable::class.java)
+            .orShould().callMethod(Executors::class.java, "newVirtualThreadPerTaskExecutor")
+            .orShould().callMethod(SimpleAsyncTaskExecutor::class.java, "setVirtualThreads", Boolean::class.java)
+            .orShould().dependOnClassesThat().areAssignableTo(VirtualThreadTaskExecutor::class.java)
+            .check(production)
+        val properties = Properties().apply { File("src/main/resources/application.properties").inputStream().use(::load) }
+        assertEquals("false", properties["spring.threads.virtual.enabled"])
+    }
 
     /** ADR 0008: a module's MongoDB adapter (`adapter.outbound.mongo.<m>`) is used by no other module. */
     @Test

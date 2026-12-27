@@ -20,6 +20,22 @@ spec:
         http_path: /
         failure_threshold: 9
         period_seconds: 10
+      # health_check only stops the traffic; this one restarts a hung instance (MLS-300). It never calls
+      # MongoDB. A running instance restarts after about 2 min without an answer (12 failures x 10 s), one that
+      # never starts (about 45 s normally) after about 3 min
+      liveness_health_check:
+        http_path: /actuator/health/liveness
+        port: 8096
+        initial_delay_seconds: 60
+        period_seconds: 10
+        timeout_seconds: 5
+        failure_threshold: 12
+      # A quick restart can go unnoticed by an external uptime check
+      alerts:
+        - rule: RESTART_COUNT
+          operator: GREATER_THAN
+          value: 0
+          window: FIVE_MINUTES
       envs:
         - key: MONGODB_URI_LINK_SPRAY
           scope: RUN_TIME

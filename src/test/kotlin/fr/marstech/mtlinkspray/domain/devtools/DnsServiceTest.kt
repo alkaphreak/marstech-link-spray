@@ -1,13 +1,34 @@
 package fr.marstech.mtlinkspray.domain.devtools
 import fr.marstech.mtlinkspray.domain.devtools.PublicDnsResolver
+import fr.marstech.mtlinkspray.domain.shared.BusyException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit.SECONDS
 
 class DnsServiceTest {
+
+    @Test
+    fun shouldRefusePropagationsBeyondTheLimitThenAcceptAgain() {
+        val limit = DnsService.MAX_PROPAGATIONS
+        val started = CountDownLatch(limit * PublicDnsResolver.entries.size)
+        val release = CountDownLatch(1)
+        val service = DnsService { _, _, _ -> started.countDown(); release.await(); listOf("a") }
+
+        val callers = (1..limit).map { Thread.ofPlatform().start { service.propagation(EXAMPLE, "A") } }
+        try {
+            assertTrue(started.await(20, SECONDS), "every resolver of the accepted propagations runs at once")
+            assertThrows(BusyException::class.java) { service.propagation(EXAMPLE, "A") }
+        } finally {
+            release.countDown()
+        }
+        callers.forEach(Thread::join)
+        assertTrue(service.propagation(EXAMPLE, "A").complete)
+    }
 
     @Test
     fun shouldReturnRecordsFromCloudflareWithUppercasedType() {

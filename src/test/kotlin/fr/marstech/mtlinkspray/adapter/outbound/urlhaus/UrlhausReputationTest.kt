@@ -1,5 +1,6 @@
 package fr.marstech.mtlinkspray.adapter.outbound.urlhaus
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
@@ -18,7 +19,10 @@ import java.net.http.HttpResponse
 import java.nio.ByteBuffer
 import java.time.Clock
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Flow
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -121,6 +125,33 @@ class UrlhausReputationTest {
 
         answer(200, LISTED)
         assertTrue(slow.isMalicious(EVIL))
+    }
+
+    @Test
+    fun shouldBoundItsWorkersAcrossConcurrentSprays() {
+        val running = AtomicInteger()
+        val full = CountDownLatch(UrlhausReputation.MAX_PARALLEL)
+        val release = CountDownLatch(1)
+        val patient = UrlhausReputation("key", http, clock, Duration.ofSeconds(60))
+        whenever(http.send(any<HttpRequest>(), any<HttpResponse.BodyHandler<String>>())).doAnswer {
+            running.incrementAndGet()
+            full.countDown()
+            release.await()
+            response(200, NOT_LISTED)
+        }
+
+        val callers = (1..4).map { n ->
+            Thread.ofPlatform().start { patient.anyMalicious((1..10).map { "https://s$n-$it.example" }) }
+        }
+        try {
+            assertTrue(full.await(20, TimeUnit.SECONDS))
+            Thread.sleep(200)
+            assertEquals(UrlhausReputation.MAX_PARALLEL, running.get())
+        } finally {
+            release.countDown()
+        }
+        callers.forEach(Thread::join)
+        assertEquals(40, running.get())
     }
 
     @Test

@@ -158,5 +158,7 @@ internal class DevToolsE2eTest : E2eTest() {
     @Test
     fun shouldReportHealth() {
         assertEquals(200, get("/actuator/health").statusCode())
+        // Path of the App Platform liveness check (MLS-300): a 404 here would restart prod in a loop
+        assertEquals(200, get("/actuator/health/liveness").statusCode())
     }
 }
