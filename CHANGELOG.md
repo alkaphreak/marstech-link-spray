@@ -7,6 +7,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The App Platform template is accepted again: its restart alert used a threshold of 0, which App Platform refuses
+  (MLS-300)
+
 ## [2.1.2] - 2026-12-26
 
 ### Fixed

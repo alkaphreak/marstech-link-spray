@@ -30,11 +30,12 @@ spec:
         period_seconds: 10
         timeout_seconds: 5
         failure_threshold: 12
-      # A quick restart can go unnoticed by an external uptime check
+      # A quick restart can go unnoticed by an external uptime check. 0.5 is meant to fire from the
+      # first restart: App Platform refuses 0 ("value is required for threshold alerts")
       alerts:
         - rule: RESTART_COUNT
           operator: GREATER_THAN
-          value: 0
+          value: 0.5
           window: FIVE_MINUTES
       envs:
         - key: MONGODB_URI_LINK_SPRAY
