@@ -167,12 +167,12 @@
         <dependency>
             <groupId>com.google.zxing</groupId>
             <artifactId>core</artifactId>
-            <version>3.5.4</version>
+            <version>3.6.0</version>
         </dependency>
         <dependency>
             <groupId>com.google.zxing</groupId>
             <artifactId>javase</artifactId>
-            <version>3.5.4</version>
+            <version>3.6.0</version>
             <scope>test</scope>
         </dependency>
 
@@ -296,7 +296,7 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
-            <version>2.61.3</version>
+            <version>2.61.7</version>
         </dependency>
         <!-- IP tools (MLS-113): reads the DB-IP Lite country and ASN mmdb databases -->
         <!-- https://mvnrepository.com/artifact/com.maxmind.db/maxmind-db -->
@@ -338,7 +338,7 @@
         <dependency>
             <groupId>io.github.openhtmltopdf</groupId>
             <artifactId>openhtmltopdf-pdfbox</artifactId>
-            <version>1.2.8</version>
+            <version>1.4.1</version>
         </dependency>
         <!-- pdf2md (MLS-196): same PDFBox as openhtmltopdf-pdfbox, declared since it is used directly -->
         <!-- https://mvnrepository.com/artifact/org.apache.pdfbox/pdfbox -->
