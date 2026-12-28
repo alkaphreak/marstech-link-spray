@@ -7,6 +7,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The home page no longer shows the site name in small capitals above its title (MARSTECH-1053)
+
 ### Fixed
 
 - The App Platform template is accepted again: its restart alert used a threshold of 0, which App Platform refuses

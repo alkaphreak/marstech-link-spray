@@ -28,7 +28,7 @@ section { padding: var(--space-4) 0 var(--space-6); }
 /* Homepage (MLS-271, from MarsTech-Skin prototypes/sol4-space.html) */
 .home { padding-block: var(--space-8); }
 .home-head { max-width: 720px; margin-bottom: var(--space-8); }
-.home-head h1 { font-size: clamp(var(--text-3xl), 7vw, var(--text-4xl)); text-transform: uppercase; margin-top: var(--space-3); }
+.home-head h1 { font-size: clamp(var(--text-3xl), 7vw, var(--text-4xl)); text-transform: uppercase; }
 .home-head p { color: var(--fg-2); margin-top: var(--space-3); max-width: 65ch; }
 .home .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
 .home h2.mt-label { margin-bottom: var(--space-3); }
