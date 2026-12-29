@@ -1,6 +1,7 @@
 package fr.marstech.mtlinkspray.adapter.inbound.mcp
 import fr.marstech.mtlinkspray.domain.cron.CronStore
 import fr.marstech.mtlinkspray.domain.devtools.DnsService
+import fr.marstech.mtlinkspray.domain.shared.BusyException
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.hasSize
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.springframework.test.context.bean.override.mockito.MockReset
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
@@ -80,6 +82,16 @@ internal class McpEndpointTest {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.result.isError").value(false))
             .andExpect(jsonPath("$.result.content[0].text").value(containsString("\"value\":5")))
+    }
+
+    @Test
+    fun dnsLookupBeyondTheLimitShouldAnswerAToolErrorWithTheRetryMessage() {
+        whenever(dnsService.lookup("example.com", "A")).thenThrow(BusyException("Too many DNS lookups"))
+
+        rpc("""{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"dns_lookup","arguments":{"name":"example.com"}}}""")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.result.isError").value(true))
+            .andExpect(jsonPath("$.result.content[0].text").value(containsString("Too many DNS lookups")))
     }
 
     @Test

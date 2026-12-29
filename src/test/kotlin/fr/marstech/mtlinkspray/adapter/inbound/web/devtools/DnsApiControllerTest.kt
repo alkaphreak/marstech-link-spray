@@ -111,6 +111,15 @@ class DnsApiControllerTest {
         mockMvc.perform(get("$DNS_PATH/propagation").param("name", EXAMPLE)).andExpect(status().isServiceUnavailable)
     }
 
+    @Test
+    fun shouldAnswer503WhenTooManyLookupsRun() {
+        `when`(dnsService.lookup(EXAMPLE, "A")).thenThrow(BusyException("Too many DNS lookups"))
+        `when`(dnsService.reverse("8.8.8.8")).thenThrow(BusyException("Too many DNS lookups"))
+
+        mockMvc.perform(get(DNS_PATH).param("name", EXAMPLE)).andExpect(status().isServiceUnavailable)
+        mockMvc.perform(get("$DNS_PATH/reverse").param("ip", "8.8.8.8")).andExpect(status().isServiceUnavailable)
+    }
+
     private fun response(name: String, type: String) =
         DnsLookupResult(name, type, "Cloudflare", listOf("1.2.3.4"), timeMs = 12)
 

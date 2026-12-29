@@ -20,11 +20,14 @@ class DnsService(private val dnsClient: DnsClient) {
         MAX_WORKERS, MAX_WORKERS, 30, SECONDS, LinkedBlockingQueue(), Thread.ofPlatform().daemon().factory()
     ).apply { allowCoreThreadTimeOut(true) }
 
-    fun lookup(name: String, type: String): DnsLookupResult =
-        query(PublicDnsResolver.CLOUDFLARE, name, type.uppercase())
+    // Same reason for the simple lookups (REST, page and MCP), which run on the request thread itself (MLS-301)
+    private val lookups = Semaphore(MAX_LOOKUPS)
 
-    fun reverse(ip: String): DnsLookupResult =
-        query(PublicDnsResolver.CLOUDFLARE, ptrName(ip), "PTR")
+    /** One query on Cloudflare; [BusyException] (503) when too many run, [reverse] included. */
+    fun lookup(name: String, type: String): DnsLookupResult = limitedQuery(name, type.uppercase())
+
+    /** PTR query on Cloudflare, under the same limit as [lookup]. */
+    fun reverse(ip: String): DnsLookupResult = limitedQuery(ptrName(ip), "PTR")
 
     /** The same query on every [fr.marstech.mtlinkspray.domain.devtools.PublicDnsResolver], in parallel; [BusyException] (503) when too many run. */
     fun propagation(name: String, type: String): DnsPropagationResult {
@@ -42,6 +45,15 @@ class DnsService(private val dnsClient: DnsClient) {
         return DnsPropagationResult(name, recordType, results, complete, consistent = complete && answers.distinct().size == 1)
     }
 
+    private fun limitedQuery(name: String, type: String): DnsLookupResult {
+        if (!lookups.tryAcquire()) throw BusyException("Too many DNS lookups are running, retry in a few seconds")
+        return try {
+            query(PublicDnsResolver.CLOUDFLARE, name, type)
+        } finally {
+            lookups.release()
+        }
+    }
+
     private fun query(resolver: PublicDnsResolver, name: String, type: String): DnsLookupResult {
         val start = System.nanoTime()
         val response = try {
@@ -54,6 +66,9 @@ class DnsService(private val dnsClient: DnsClient) {
 
     companion object {
         internal const val MAX_PROPAGATIONS = 4
+
+        /** Leaves most of the request threads (`server.tomcat.threads.max`, 50) free when the resolver is slow. */
+        internal const val MAX_LOOKUPS = 16
         private val MAX_WORKERS = MAX_PROPAGATIONS * PublicDnsResolver.entries.size
 
         /** in-addr.arpa / ip6.arpa name of an IP literal (validated upstream, so no lookup happens here). */
