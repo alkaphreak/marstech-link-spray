@@ -93,6 +93,18 @@ class DevToolsViewFragmentsMvcTest {
     }
 
     @Test
+    fun shouldRenderBusyFragmentWith503WhenTooManyLookupsRun() {
+        // Given
+        whenever(dnsService.lookup("example.com", "A")).thenThrow(BusyException("Too many DNS lookups"))
+
+        // When / Then
+        mockMvc.perform(get("/dns/results").param("name", "example.com").param("type", "A").param("mode", "lookup"))
+            .andExpect(status().isServiceUnavailable)
+            .andExpect(content().string(containsString("Too many DNS lookups")))
+            .andExpect(content().string(not(containsString("<html"))))
+    }
+
+    @Test
     fun shouldLookUpIpInReverseWhateverTheButton() {
         // Given
         whenever(dnsService.reverse("1.1.1.1")).thenReturn(dnsResult(listOf("one.one.one.one.")))

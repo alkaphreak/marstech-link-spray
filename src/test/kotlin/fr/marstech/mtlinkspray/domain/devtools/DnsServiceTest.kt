@@ -31,6 +31,44 @@ class DnsServiceTest {
     }
 
     @Test
+    fun shouldRefuseLookupsBeyondTheLimitThenAcceptAgain() {
+        // Given
+        val started = CountDownLatch(DnsService.MAX_LOOKUPS)
+        val release = CountDownLatch(1)
+        val service = DnsService { _, _, _ -> started.countDown(); release.await(); listOf("a") }
+        val callers = (1..DnsService.MAX_LOOKUPS).map {
+            Thread.ofPlatform().start { if (it % 2 == 0) service.lookup(EXAMPLE, "A") else service.reverse("8.8.8.8") }
+        }
+
+        // When / Then
+        try {
+            assertTrue(started.await(20, SECONDS), "lookups up to the limit run at once")
+            assertThrows(BusyException::class.java) { service.lookup(EXAMPLE, "A") }
+            assertThrows(BusyException::class.java) { service.reverse("8.8.8.8") }
+        } finally {
+            release.countDown()
+        }
+        callers.forEach(Thread::join)
+        assertEquals(listOf("a"), service.lookup(EXAMPLE, "A").records)
+    }
+
+    @Test
+    fun shouldFreeThePlaceOfAFailedLookup() {
+        // Given
+        val service = DnsService { _, name, _ ->
+            if (name == EXAMPLE) listOf("a") else throw IllegalArgumentException("Invalid DNS name")
+        }
+
+        // When
+        repeat(DnsService.MAX_LOOKUPS + 1) {
+            assertThrows(IllegalArgumentException::class.java) { service.lookup("bad name", "A") }
+        }
+
+        // Then
+        assertEquals(listOf("a"), service.lookup(EXAMPLE, "A").records)
+    }
+
+    @Test
     fun shouldReturnRecordsFromCloudflareWithUppercasedType() {
         // Given
         val calls = mutableListOf<Triple<String, String, String>>()
