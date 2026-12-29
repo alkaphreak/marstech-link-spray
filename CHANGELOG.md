@@ -9,6 +9,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- API key log lines hold the key's identifiers only, no longer the name and namespace typed by the admin, and a value
+  received from outside can no longer add a line to the application's own log messages, stack traces excepted (MARSTECH-1024)
 - The home page no longer shows the site name in small capitals above its title (MARSTECH-1053)
 
 ### Fixed

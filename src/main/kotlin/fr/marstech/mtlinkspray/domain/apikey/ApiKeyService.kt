@@ -63,7 +63,7 @@ class ApiKeyService(
                 namespace = namespace,
             )
         )
-        log.info("API key created: id={}, keyId={}, namespace={}, name={}", apiKey.id, keyId, namespace.forLog(), name.forLog())
+        log.info("API key created: id={}, keyId={}", apiKey.id, keyId)
         return ApiKeyCreationResult(apiKey = apiKey, rawKey = "$keyId.$secret")
     }
 
@@ -78,7 +78,7 @@ class ApiKeyService(
     fun setEnabled(id: String, isEnabled: Boolean): ApiKey {
         if (!apiKeyStore.updateEnabled(id, isEnabled)) throw notFound(id)
         val apiKey = apiKeyStore.findById(id) ?: throw notFound(id)
-        log.info("API key enabled set: id={}, keyId={}, namespace={}, enabled={}", id, apiKey.keyId, apiKey.namespace.forLog(), isEnabled)
+        log.info("API key enabled set: id={}, keyId={}, enabled={}", apiKey.id, apiKey.keyId, isEnabled)
         return apiKey
     }
 
@@ -91,12 +91,9 @@ class ApiKeyService(
         val secret = generateSecret()
         val secretHash = passwordHasher.hash(secret)
         if (!apiKeyStore.updateSecretHash(id, secretHash)) throw notFound(id)
-        log.info("API key secret regenerated: id={}, keyId={}, namespace={}", id, apiKey.keyId, apiKey.namespace.forLog())
+        log.info("API key secret regenerated: id={}, keyId={}", apiKey.id, apiKey.keyId)
         return ApiKeyCreationResult(apiKey = apiKey.copy(secretHash = secretHash), rawKey = "${apiKey.keyId}.$secret")
     }
-
-    /** Escapes CR/LF so an admin-supplied value cannot forge extra log lines. */
-    private fun String.forLog(): String = replace("\r", "\\r").replace("\n", "\\n")
 
     private fun notFound(id: String) = NoSuchElementException("API key $id not found")
 

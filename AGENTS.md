@@ -179,6 +179,13 @@ See `.local/llm/README.md` for complete conventions.
   for the S3 keys (required only when `S3Config` is active) and the admin credentials (`@Value` fails
   startup on an unresolved `${...}`, the properties binder would keep it as a literal). The API key header name is
   `API_KEY_HEADER` (`adapter/inbound/web/common`)
+- **Logs** (MARSTECH-1024): log identifiers read from the database, not the text a caller sent. `logback-spring.xml`
+  escapes the control characters of every `fr.marstech` message (`SingleLineMessageConverter`), so no per-call
+  sanitizer; stack traces are not covered. That file is console-only plain text
+  (`logging.file.*` and `logging.structured.*` are ignored). Sonar does not know this
+  converter: a raw value in a log call still raises S5145 (`kotlinsecurity:`), log an identifier instead
+- **Sonar false positives**: a `kotlin:` rule is excluded with `@Suppress("kotlin:Sxxxx")` and its reason; a
+  `kotlinsecurity:` one is marked in SonarCloud with its reason
 - **DTOs for all API responses** — never return raw entities from controllers
 - **Schema-first**: data classes with validation annotations are the contract, not comments
 - **ADRs**: architecture decisions live in `docs/adr/` (MADR; create it from the Marstech-Configs
