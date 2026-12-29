@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Spring Boot's default console logging, with our own messages kept on one line (MARSTECH-1024).
+     Plain text on the console only: logging.file.* and logging.structured.* have no effect with this file.
+     packagingData keeps the jar and version of each stack trace line, as Spring Boot does without a file. -->
+<configuration packagingData="true">
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <conversionRule conversionWord="m" class="fr.marstech.mtlinkspray.config.logging.SingleLineMessageConverter"/>
+    <conversionRule conversionWord="msg" class="fr.marstech.mtlinkspray.config.logging.SingleLineMessageConverter"/>
+    <conversionRule conversionWord="message" class="fr.marstech.mtlinkspray.config.logging.SingleLineMessageConverter"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

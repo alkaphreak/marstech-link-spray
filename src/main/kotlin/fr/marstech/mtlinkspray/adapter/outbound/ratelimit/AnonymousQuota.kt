@@ -84,6 +84,7 @@ class AnonymousQuota(
          * One key per IPv4 address, one per IPv6 /64: a single IPv6 subscriber holds a whole /64 and
          * would otherwise get a fresh bucket per address.
          */
+        @Suppress("kotlin:S1313") // Sonar, hard-coded IP: "::/64" is the suffix of the key, not an address
         fun clientKey(clientIp: String): String {
             if (!clientIp.contains(':') || !clientIp.matches(IP_LITERAL_REGEX)) return clientIp
             // InetAddress parses as a literal only when the first character is a hex digit or ':', anything

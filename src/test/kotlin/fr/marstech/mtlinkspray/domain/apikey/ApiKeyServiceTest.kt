@@ -229,7 +229,7 @@ class ApiKeyServiceTest {
     }
 
     @Test
-    fun createApiKeyShouldLogKeyIdAndNamespaceWithoutSecretOrHash(output: CapturedOutput) {
+    fun createApiKeyShouldLogKeyIdWithoutSecretOrHash(output: CapturedOutput) {
         // Given
         `when`(apiKeyStore.findByNamespace("maeva-app-1")).thenReturn(null)
         `when`(apiKeyStore.save(org.mockito.kotlin.any())).thenAnswer { (it.arguments[0] as ApiKey).copy(id = "id1") }
@@ -239,12 +239,12 @@ class ApiKeyServiceTest {
 
         // Then
         val (keyId, secret) = result.rawKey.split(".", limit = 2)
-        assertTrue(output.out.contains("API key created: id=id1, keyId=$keyId, namespace=maeva-app-1, name=Maeva App"))
+        assertTrue(output.out.contains("API key created: id=id1, keyId=$keyId"))
         assertSecretsNotLogged(output, secret, result.apiKey.secretHash)
     }
 
     @Test
-    fun setEnabledShouldLogKeyIdNamespaceAndState(output: CapturedOutput) {
+    fun setEnabledShouldLogKeyIdAndState(output: CapturedOutput) {
         // Given
         val apiKey = givenApiKey(isEnabled = false)
         `when`(apiKeyStore.updateEnabled("id1", false)).thenReturn(true)
@@ -254,12 +254,12 @@ class ApiKeyServiceTest {
         apiKeyService.setEnabled("id1", false)
 
         // Then
-        assertTrue(output.out.contains("API key enabled set: id=id1, keyId=key123, namespace=maeva-app-1, enabled=false"))
+        assertTrue(output.out.contains("API key enabled set: id=id1, keyId=key123, enabled=false"))
         assertSecretsNotLogged(output, "s3cr3t", apiKey.secretHash)
     }
 
     @Test
-    fun regenerateSecretShouldLogKeyIdAndNamespaceWithoutSecretOrHash(output: CapturedOutput) {
+    fun regenerateSecretShouldLogKeyIdWithoutSecretOrHash(output: CapturedOutput) {
         // Given
         val apiKey = givenApiKey()
         `when`(apiKeyStore.findById("id1")).thenReturn(apiKey)
@@ -270,13 +270,13 @@ class ApiKeyServiceTest {
 
         // Then
         val secret = result.rawKey.substringAfter(".")
-        assertTrue(output.out.contains("API key secret regenerated: id=id1, keyId=key123, namespace=maeva-app-1"))
+        assertTrue(output.out.contains("API key secret regenerated: id=id1, keyId=key123"))
         assertSecretsNotLogged(output, secret, result.apiKey.secretHash)
         assertSecretsNotLogged(output, "s3cr3t", apiKey.secretHash)
     }
 
     @Test
-    fun createApiKeyShouldEscapeLineBreaksInLoggedValues(output: CapturedOutput) {
+    fun createApiKeyShouldNotLogTheTextReceived(output: CapturedOutput) {
         // Given
         `when`(apiKeyStore.findByNamespace(org.mockito.kotlin.any())).thenReturn(null)
         `when`(apiKeyStore.save(org.mockito.kotlin.any())).thenAnswer { it.arguments[0] }
@@ -285,8 +285,9 @@ class ApiKeyServiceTest {
         apiKeyService.createApiKey("App\nAPI key created: id=forged", "ns\r\nx")
 
         // Then
-        assertTrue(output.out.contains("namespace=ns\\r\\nx, name=App\\nAPI key created: id=forged"))
-        assertFalse(output.out.lines().any { it.startsWith("API key created: id=forged") })
+        assertTrue(output.out.contains("API key created: id="))
+        assertFalse(output.out.contains("forged"))
+        assertFalse(output.out.contains("ns\r\nx"))
     }
 
     private fun assertSecretsNotLogged(output: CapturedOutput, secret: String, secretHash: String) {
