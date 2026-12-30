@@ -42,7 +42,7 @@ src/main/kotlin/fr/marstech/mtlinkspray/
 ├── domain/shared/   # domain errors (PayloadTooLargeException, ForbiddenException, ConflictException,
 │                   #   BusyException, QuotaExceededException), ImageType, MailPort, ApiKeyResolver +
 │                   #   ApiCaller (other domains' only view of API keys), PasswordHasher,
-│                   #   ClientContext (caller IP and user agent, built by NetworkUtils.clientContext)
+│                   #   ClientContext (caller IP, user agent and API key id, built by NetworkUtils.clientContext)
 ├── adapter/inbound/
 │   ├── web/<name>/  # REST + Thymeleaf controllers and their DTOs, per domain
 │   ├── web/common/  # Exception handlers, ViewNameEnum, CommonConfs, NetworkUtils, URL validators,
@@ -76,6 +76,7 @@ src/main/kotlin/fr/marstech/mtlinkspray/
 - `ImageApiController` → `ImageService` → `ImageStore` (`MongoImageStore`) and `ImageStoragePort` (`DigitalOceanSpacesImageStorage`) — image storage (MLS-203)
 - `AdminApiKeyViewController` → `ApiKeyService` → `ApiKeyStore` (`MongoApiKeyStore` → `ApiKeyRepository`) — admin page to create/list/enable-disable per-app API keys (`/admin/api-keys`, HTTP Basic protected)
 - `AdminShortLinkViewController` → `ShortenerService` → `ShortLinkStore` — admin page to look up a short link (id or short URL) and disable/re-enable it, e.g. an abuse takedown (`/admin/links`, HTTP Basic protected, MLS-17)
+- `AdminApiKeyContentViewController` → `ApiKeyContentService` → every `ApiKeyContent` (`domain/shared`; `ShortLinkApiKeyContent`, `PasteApiKeyContent` on `MongoApiKeyContent`) — admin page of what an API key created (`/admin/api-keys/{id}/content`, HTTP Basic protected, MLS-295)
 - `Md2PdfApiController` → `MarkdownToPdfService` — raw Markdown body to PDF, `X-Api-Key` (MLS-223)
 - `Pdf2MdApiController` → `PdfToMarkdownService` — raw PDF body to Markdown (PDFBox), `X-Api-Key` (MLS-196)
 - `OcrApiController` → `OcrService` — raw PNG/JPEG body, or a scanned PDF of one page rendered at 300 dpi (MLS-253), to text through a `tesseract` subprocess behind the `OcrEngine` port (`adapter/outbound/native/TesseractOcrEngine`, apt package in both Dockerfiles), one OCR at a time (503 when busy), anonymous per-IP quota lifted by `X-Api-Key` (429), web page `/ocr` (MLS-252) posting multipart to `ViewOcrController` `POST /ocr/results`, which renders a fragment through the same `OcrService` (htmx, MLS-289)
@@ -100,6 +101,7 @@ src/main/kotlin/fr/marstech/mtlinkspray/
 - Download image: `GET /api/images/{id}` → `ImageApiController` streams bytes from DO Spaces (no redirect), enforces visibility/ownership
 - Manage API keys: `GET/POST /admin/api-keys` (HTTP Basic) → `AdminApiKeyViewController` → `ApiKeyService` (create/list/enable-disable)
 - Take a short link down: `GET /admin/links?id=` and `POST /admin/links/{id}/toggle` (HTTP Basic, CSRF) → `AdminShortLinkViewController` → `ShortenerService.setEnabled` → atomic `$set` of `isEnabled` (MLS-17)
+- Take down the content of a leaked key (MLS-295): `ApiKeyGate` leaves the id of the checked key in a request attribute → `NetworkUtils.clientContext` → `ClientContext.apiKeyId` → stored as `apiKeyId` on the link or paste. `POST /admin/api-keys/{id}/content/disable?since=` (409 while the key is enabled) sets `isEnabled=false` and `disabledWithKeyAt` in one `updateMulti` per collection; `/restore` only re-enables what carries `disabledWithKeyAt`, so an individual takedown stays ("Keep disabled" on `/admin/links` drops the mark). Pastes have no individual takedown: their undo is all or nothing. A new kind of content joins by implementing `ApiKeyContent` in its module; images and dashboards have an `apiKeyId` but are not covered
 - Cron page: `GET /cron` → `ViewCronController` (no model); the page's JS calls `/api/cron/jobs` with the key typed in the page (sessionStorage), toggling a job is a `PUT` of the whole job with `isEnabled` flipped, API values rendered with `textContent` only (MLS-265)
 - Fingerprint page: `GET /fingerprint` → `ViewFingerprintController` (User-Agent, Accept-Language from the request) + client-side signals (Canvas, WebGL, audio, Intl, navigator, screen) hashed with `crypto.subtle`; nothing is sent or stored (MLS-254 phase A)
 
@@ -279,7 +281,8 @@ rtk mvn test -f pom.xml
 - **Rollback** (never tried): set the image tag of the prod app to the previous `vX.Y.Z` instead of `latest` (App
   Platform settings, or the app spec), which redeploys it; put `latest` back with the next release, otherwise
   `release.yml` redeploys the old image. Images up to `v2.1.1` run on virtual threads: also set the
-  `SPRING_THREADS_VIRTUAL_ENABLED=false` variable (it covers the requests, not the five uses hard-coded there)
+  `SPRING_THREADS_VIRTUAL_ENABLED=false` variable (it covers the requests, not the five uses hard-coded there). Images up to `v2.1.2` ignore
+  `isEnabled` on pastes: those disabled with their API key are readable again, short links stay disabled (MLS-295)
 - **Changelog**: move `[Unreleased]` into `[X.Y.Z]` (changelogger skill) and merge it before dispatching
   `release.yml`, which never edits `CHANGELOG.md` (v0.6.6, v0.7.0 and v0.8.0 shipped without a section, MLS-254)
 - **Release bump**: choose `release.yml`'s `bump` input by semver from what the release holds, never the

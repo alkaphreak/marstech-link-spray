@@ -18,18 +18,19 @@ class ShortenerService(
      *
      * @param url   the target URL
      * @param links builds the short URL from the new link's id
+     * @param apiKeyId the key that creates the link, recorded to take its content down by key (MLS-295)
      * @return the shortened URL
      * @throws ForbiddenException (403) for a listed malware URL (MLS-120)
      */
-    fun shorten(url: String, links: LinkUrls): String? {
+    fun shorten(url: String, links: LinkUrls, apiKeyId: String?): String? {
         rejectMalicious(listOf(url))
-        return store(url, links)
+        return store(url, links, apiKeyId)
     }
 
     /** Stores [url] without the reputation check: for URLs already passed to [rejectMalicious] (a spray). */
-    fun store(url: String, links: LinkUrls): String? =
+    fun store(url: String, links: LinkUrls, apiKeyId: String?): String? =
         links.shortLink(
-            shortLinkStore.createWithFreeId(url, MAX_INSERT_ATTEMPTS, randomIdGeneratorService::getGeneratedFreeId).id
+            shortLinkStore.createWithFreeId(url, apiKeyId, MAX_INSERT_ATTEMPTS, randomIdGeneratorService::getGeneratedFreeId).id
         )
 
     /** Throws [ForbiddenException] (403) when any of [urls] is a listed malware URL (MLS-120). */

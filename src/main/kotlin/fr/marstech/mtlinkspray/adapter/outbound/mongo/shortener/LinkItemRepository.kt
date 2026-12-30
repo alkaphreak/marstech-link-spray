@@ -19,7 +19,8 @@ interface LinkItemRepository : MongoRepository<LinkItem, String> {
     @Update("{ '\$inc': { 'botClickCount': 1 } }")
     fun findAndIncrementBotClickCountById(id: String): Long
 
-    // Atomic $set of the flag alone: author, history and counters stay as stored (MLS-17). Returns the modified count: 0 when the flag already had that value.
-    @Update("{ '\$set': { 'isEnabled': ?1 } }")
+    // Atomic $set of the flag alone: author, history and counters stay as stored (MLS-17). Returns the modified count: 0 when nothing changed.
+    // Drops the mark of a disabling by key: a link decided on its own is no longer restored with the key (MLS-295)
+    @Update("{ '\$set': { 'isEnabled': ?1 }, '\$unset': { 'disabledWithKeyAt': '' } }")
     fun findAndSetIsEnabledById(id: String, isEnabled: Boolean): Long
 }

@@ -29,12 +29,13 @@ class PasteServiceTest {
         val captor = argumentCaptor<Paste>()
         whenever(pasteStore.create(captor.capture())).thenAnswer { (it.arguments[0] as Paste).copy(id = "id123") }
 
-        val id = pasteService.createPaste(draft, ClientContext(ipAddress = "203.0.113.7"))
+        val id = pasteService.createPaste(draft, ClientContext(ipAddress = "203.0.113.7", apiKeyId = "key1"))
 
         assertEquals("id123", id)
         val saved = captor.firstValue
         assertEquals("Hello", saved.content)
         assertEquals("203.0.113.7", saved.authorIpAddress)
+        assertEquals("key1", saved.apiKeyId)
         assertTrue(saved.isPasswordProtected)
         assertTrue(passwordHasher.matches("secret", saved.passwordHash!!))
     }
@@ -53,6 +54,14 @@ class PasteServiceTest {
         assertThrows<IllegalArgumentException> {
             pasteService.createPaste(draft, ClientContext(ipAddress = null))
         }
+    }
+
+    @Test
+    fun getPasteShouldAnswerADisabledPasteAsAnUnknownOne() {
+        whenever(pasteStore.findById("off")).thenReturn(Paste(id = "off", content = "Hello", isEnabled = false))
+
+        assertThrows<NoSuchElementException> { pasteService.getPaste("off", null) }
+        assertThrows<NoSuchElementException> { pasteService.isPasswordProtected("off") }
     }
 
     @Test

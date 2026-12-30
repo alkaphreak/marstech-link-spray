@@ -24,6 +24,10 @@ data class LinkItem(
     val lastClickedAt: LocalDateTime? = null,
     /** Redirects requested by robots, kept out of [clickCount] (MLS-273). */
     val botClickCount: Long = 0,
+    /** The API key that created the link (MLS-295); null for older links. */
+    val apiKeyId: String? = null,
+    /** Set when the link was disabled with all the content of its key, see `MongoApiKeyContent` (MLS-295). */
+    val disabledWithKeyAt: LocalDateTime? = null,
 ) : StandardEntity {
     companion object
 }

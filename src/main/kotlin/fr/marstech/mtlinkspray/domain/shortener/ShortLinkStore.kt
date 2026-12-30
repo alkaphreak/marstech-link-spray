@@ -7,8 +7,9 @@ interface ShortLinkStore {
     /**
      * Creates a link to [targetUrl] under an id drawn from [newId], never overwriting an existing one: when the
      * id is already taken, a new one is drawn, up to [attempts] tries, and the last failure propagates (MLS-246).
+     * [apiKeyId] is the key that created it (MLS-295).
      */
-    fun createWithFreeId(targetUrl: String, attempts: Int, newId: () -> String): ShortLink
+    fun createWithFreeId(targetUrl: String, apiKeyId: String?, attempts: Int, newId: () -> String): ShortLink
 
     fun findById(id: String): ShortLink?
 

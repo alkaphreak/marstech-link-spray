@@ -1,4 +1,8 @@
 package fr.marstech.mtlinkspray.config
+import org.mockito.kotlin.whenever
+import org.mockito.kotlin.anyOrNull
+import org.junit.jupiter.api.BeforeEach
+import fr.marstech.mtlinkspray.domain.shared.ApiCaller
 import fr.marstech.mtlinkspray.domain.shared.ApiKeyResolver
 import fr.marstech.mtlinkspray.MtLinkSprayApplication
 import fr.marstech.mtlinkspray.adapter.inbound.web.paste.PasteApiController
@@ -69,6 +73,11 @@ class RateLimitConfigTest {
         .header("CF-Connecting-IP", ip)
         .contentType(APPLICATION_JSON)
         .content(paste)
+
+    @BeforeEach
+    fun acceptAnyKey() {
+        whenever(apiKeyResolver.resolve(anyOrNull())).thenReturn(ApiCaller(apiKeyId = "key1", namespace = "app"))
+    }
 
     @Test
     fun shouldReturnTooManyRequestsWithRetryAfterOnceWriteQuotaIsSpent() {

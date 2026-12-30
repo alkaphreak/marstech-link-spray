@@ -33,8 +33,9 @@ class ViewShortenerController(
         @RequestParam(required = false) fp: String?,
         httpServletRequest: HttpServletRequest
     ): ModelAndView {
-        val shortenedLink = shortenerService.shorten(inputLink, RequestLinkUrls(httpServletRequest))
-        writeSignatureService.record(ResourceType.SHORT_LINK, shortenedLink, fp, clientContext(httpServletRequest))
+        val client = clientContext(httpServletRequest)
+        val shortenedLink = shortenerService.shorten(inputLink, RequestLinkUrls(httpServletRequest), client.apiKeyId)
+        writeSignatureService.record(ResourceType.SHORT_LINK, shortenedLink, fp, client)
         return getModelAndView()
             .addObject("inputLink", inputLink)
             .addObject("shortenedLink", shortenedLink)

@@ -25,6 +25,7 @@ class PasteService(
                 isPrivate = draft.isPrivate,
                 isPasswordProtected = !draft.password.isNullOrBlank(),
                 authorIpAddress = client.ipAddress,
+                apiKeyId = client.apiKeyId,
             )
         ).id
 
@@ -35,7 +36,7 @@ class PasteService(
     }
 
     private fun getPaste(id: String): Paste =
-        pasteStore.findById(id) ?: throw NoSuchElementException("Paste not found")
+        pasteStore.findById(id)?.takeIf { it.isEnabled } ?: throw NoSuchElementException("Paste not found")
 
     fun deletePaste(id: String) {
         pasteStore.deleteById(id)

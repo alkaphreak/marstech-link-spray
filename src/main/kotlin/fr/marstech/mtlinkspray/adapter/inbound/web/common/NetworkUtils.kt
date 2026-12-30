@@ -77,5 +77,9 @@ object NetworkUtils {
 
     @JvmStatic
     fun clientContext(request: HttpServletRequest): ClientContext =
-        ClientContext(ipAddress = getIpAddress(request), userAgent = request.getHeader("User-Agent"))
+        ClientContext(
+            ipAddress = getIpAddress(request),
+            userAgent = request.getHeader("User-Agent"),
+            apiKeyId = request.getAttribute(API_KEY_ID_ATTRIBUTE) as String?,
+        )
 }

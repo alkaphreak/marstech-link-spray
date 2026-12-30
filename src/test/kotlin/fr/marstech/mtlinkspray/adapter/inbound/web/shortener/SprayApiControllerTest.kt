@@ -1,4 +1,7 @@
 package fr.marstech.mtlinkspray.adapter.inbound.web.shortener
+import org.mockito.kotlin.anyOrNull
+import org.junit.jupiter.api.BeforeEach
+import fr.marstech.mtlinkspray.domain.shared.ApiCaller
 import fr.marstech.mtlinkspray.domain.shared.ApiKeyResolver
 import fr.marstech.mtlinkspray.domain.shortener.LinkUrls
 import fr.marstech.mtlinkspray.config.SecurityConfig
@@ -28,6 +31,11 @@ class SprayApiControllerTest {
 
     @MockitoBean
     lateinit var sprayService: SprayService
+
+    @BeforeEach
+    fun acceptAnyKey() {
+        whenever(apiKeyResolver.resolve(anyOrNull())).thenReturn(ApiCaller(apiKeyId = "key1", namespace = "app"))
+    }
 
     @Test
     fun shouldReturn400ForEmptyLinkList() {

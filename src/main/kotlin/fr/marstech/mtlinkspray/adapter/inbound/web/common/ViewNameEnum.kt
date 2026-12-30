@@ -28,6 +28,7 @@ enum class ViewNameEnum(
     DASHBOARD(viewName = "dashboard", viewPage = "Dashboard", description = "Your links on one shareable page."),
 
     ADMIN_API_KEYS(viewName = "admin/api-keys", viewPage = "API Keys Admin", orderInMenu = -1, isInMenu = false),
+    ADMIN_API_KEY_CONTENT(viewName = "admin/api-key-content", viewPage = "API Key Content Admin", orderInMenu = -1, isInMenu = false),
     ADMIN_SIGNATURES(viewName = "admin/signatures", viewPage = "Signatures Admin", orderInMenu = -1, isInMenu = false),
     ADMIN_LINKS(viewName = "admin/links", viewPage = "Short Links Admin", orderInMenu = -1, isInMenu = false),
 

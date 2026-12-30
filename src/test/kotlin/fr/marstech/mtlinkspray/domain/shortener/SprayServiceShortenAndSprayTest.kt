@@ -16,7 +16,7 @@ internal class SprayServiceShortenAndSprayTest {
     private val sprayService: SprayService = SprayService(shortenerService, AnonymousQuota("Write", 1, 0))
     private lateinit var httpServletRequest: HttpServletRequest
     private lateinit var links: RequestLinkUrls
-    private val client = ClientContext(ipAddress = null)
+    private val client = ClientContext(ipAddress = null, apiKeyId = "key1")
 
     @BeforeEach
     fun setUp() {
@@ -35,10 +35,10 @@ internal class SprayServiceShortenAndSprayTest {
         val shortUrl2 = "http://localhost/def"
         val finalShortUrl = "http://localhost/xyz"
 
-        `when`(shortenerService.store("https://example.com", links)).thenReturn(shortUrl1)
-        `when`(shortenerService.store("https://example.org", links)).thenReturn(shortUrl2)
+        `when`(shortenerService.store("https://example.com", links, "key1")).thenReturn(shortUrl1)
+        `when`(shortenerService.store("https://example.org", links, "key1")).thenReturn(shortUrl2)
         val sprayUrl = links.spray(listOf(shortUrl1, shortUrl2))
-        `when`(shortenerService.store(sprayUrl, links)).thenReturn(finalShortUrl)
+        `when`(shortenerService.store(sprayUrl, links, "key1")).thenReturn(finalShortUrl)
 
         // When
         val children = mutableListOf<String>()
@@ -53,7 +53,7 @@ internal class SprayServiceShortenAndSprayTest {
     fun shortenAndSprayShouldThrowExceptionWhenUrlShorteningFails() {
         // Given
         val urls = listOf("https://example.com")
-        `when`(shortenerService.store("https://example.com", links)).thenReturn(null)
+        `when`(shortenerService.store("https://example.com", links, "key1")).thenReturn(null)
 
         // When / Then
         assertThrows(UrlShorteningException::class.java) {
@@ -66,9 +66,9 @@ internal class SprayServiceShortenAndSprayTest {
         // Given
         val urls = listOf("https://example.com")
         val shortUrl = "http://localhost/abc"
-        `when`(shortenerService.store("https://example.com", links)).thenReturn(shortUrl)
+        `when`(shortenerService.store("https://example.com", links, "key1")).thenReturn(shortUrl)
         val sprayUrl = links.spray(listOf(shortUrl))
-        `when`(shortenerService.store(sprayUrl, links)).thenReturn(null)
+        `when`(shortenerService.store(sprayUrl, links, "key1")).thenReturn(null)
 
         // When / Then
         assertThrows(UrlShorteningException::class.java) {
@@ -82,9 +82,9 @@ internal class SprayServiceShortenAndSprayTest {
         val urls = listOf("https://single.example.com")
         val shortUrl = "http://localhost/s1"
         val finalShortUrl = "http://localhost/final"
-        `when`(shortenerService.store("https://single.example.com", links)).thenReturn(shortUrl)
+        `when`(shortenerService.store("https://single.example.com", links, "key1")).thenReturn(shortUrl)
         val sprayUrl = links.spray(listOf(shortUrl))
-        `when`(shortenerService.store(sprayUrl, links)).thenReturn(finalShortUrl)
+        `when`(shortenerService.store(sprayUrl, links, "key1")).thenReturn(finalShortUrl)
 
         // When
         val result = sprayService.shortenAndSpray(urls, client, links)
@@ -126,6 +126,6 @@ internal class SprayServiceShortenAndSprayTest {
         assertThrows(fr.marstech.mtlinkspray.domain.shared.ForbiddenException::class.java) {
             sprayService.shortenAndSpray(urls, client, links)
         }
-        org.mockito.Mockito.verify(shortenerService, org.mockito.Mockito.never()).store("https://example.com", links)
+        org.mockito.Mockito.verify(shortenerService, org.mockito.Mockito.never()).store("https://example.com", links, "key1")
     }
 }

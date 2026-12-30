@@ -17,8 +17,8 @@ class DashboardService(
         return dashboardStore.create(dashboard.copy(apiKeyId = apiKeyId, isEnabled = true))
     }
 
-    fun createDashboard(dashboardName: String): Dashboard =
-        createDashboard(Dashboard(name = dashboardName))
+    fun createDashboard(dashboardName: String, rawApiKey: String?): Dashboard =
+        createDashboard(Dashboard(name = dashboardName), rawApiKey)
 
     fun getDashboard(id: String): Dashboard = findById(id)
 

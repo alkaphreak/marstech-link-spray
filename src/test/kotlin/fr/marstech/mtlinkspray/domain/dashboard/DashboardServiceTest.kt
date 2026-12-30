@@ -61,7 +61,7 @@ class DashboardServiceTest {
     @Test
     fun shouldCreateAnonymousDashboardWithName() {
         // When
-        val created = dashboardService.createDashboard("Test Dashboard")
+        val created = dashboardService.createDashboard("Test Dashboard", null)
         // Then
         assertEquals("Test Dashboard", created.name)
         val saved = argumentCaptor<DashboardEntity>().also { verify(dashboardRepository).insert(it.capture()) }.firstValue

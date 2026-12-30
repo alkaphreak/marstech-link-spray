@@ -98,6 +98,8 @@
                                 </span>
                         </td>
                         <td>
+                            <a class="btn btn-sm btn-outline-secondary"
+                               th:href="@{'/admin/api-keys/' + ${apiKey.id} + '/content'}">Content</a>
                             <form method="post"
                                   th:action="@{'/admin/api-keys/' + ${apiKey.id} + '/toggle'}">
                                 <input name="isEnabled" th:value="${!apiKey.isEnabled}" type="hidden"/>
