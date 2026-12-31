@@ -29,15 +29,17 @@ class ApiKeyContentService(
      * Throws [ConflictException] (409) while the key is enabled, since it could go on creating content.
      */
     fun disable(id: String, since: LocalDateTime?): Long {
-        if (findKey(id).isEnabled) throw ConflictException("Disable the API key before its content")
+        val apiKey = findKey(id)
+        if (apiKey.isEnabled) throw ConflictException("Disable the API key before its content")
         return contents.sumOf { it.disable(id, since) }
-            .also { log.info("API key content disabled: id={}, since={}, count={}", id, since, it) }
+            .also { log.info("API key content disabled: id={}, since={}, count={}", apiKey.id, since, it) }
     }
 
     /** Undoes [disable]; what was disabled on its own stays disabled. */
     fun restore(id: String): Long {
-        findKey(id)
-        return contents.sumOf { it.restore(id) }.also { log.info("API key content restored: id={}, count={}", id, it) }
+        val apiKey = findKey(id)
+        return contents.sumOf { it.restore(id) }
+            .also { log.info("API key content restored: id={}, count={}", apiKey.id, it) }
     }
 
     private fun findKey(id: String): ApiKey =
