@@ -23,6 +23,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A paste is no longer readable after the expiration chosen when it was created: it answers 404 like an unknown one, on
+  the API and on the site. The date was stored but never applied, so pastes already
+  past it stop being readable too. Expired pastes stay in the database (MLS-302)
 - The App Platform template is accepted again: its restart alert used a threshold of 0, which App Platform refuses
   (MLS-300)
 - More than 16 simple DNS lookups at once are refused immediately with a retry message (503 on `/api/dns`,

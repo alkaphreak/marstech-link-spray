@@ -18,4 +18,7 @@ data class Paste(
     val apiKeyId: String? = null,
     /** A disabled paste answers as an unknown one, e.g. taken down with a leaked key (MLS-295). */
     val isEnabled: Boolean = true,
-)
+) {
+    /** Whether the paste can be read at [now]: enabled and not expired (MLS-302). */
+    fun isReadableAt(now: LocalDateTime): Boolean = isEnabled && (expiresAt == null || now.isBefore(expiresAt))
+}

@@ -36,7 +36,7 @@ class PasteService(
     }
 
     private fun getPaste(id: String): Paste =
-        pasteStore.findById(id)?.takeIf { it.isEnabled } ?: throw NoSuchElementException("Paste not found")
+        pasteStore.findById(id)?.takeIf { it.isReadableAt(now()) } ?: throw NoSuchElementException("Paste not found")
 
     fun deletePaste(id: String) {
         pasteStore.deleteById(id)
