@@ -5,11 +5,13 @@ import fr.marstech.mtlinkspray.domain.dashboard.Dashboard
 import tools.jackson.module.kotlin.jacksonObjectMapper
 import fr.marstech.mtlinkspray.adapter.inbound.web.common.GlobalRestExceptionHandler
 import fr.marstech.mtlinkspray.domain.dashboard.DashboardService
+import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.http.MediaType.APPLICATION_JSON
@@ -53,6 +55,28 @@ class DashboardApiControllerTest {
         mockMvc.perform(
             post("/api/dashboard").contentType(APPLICATION_JSON).content(objectMapper.writeValueAsString(dashboard))
         ).andExpect(status().isCreated).andExpect(content().json(objectMapper.writeValueAsString(dashboard)))
+    }
+
+    @Test
+    fun shouldCreateDashboardOwnedByTheKeyOfTheCookie() {
+        // Given
+        whenever(dashboardService.createDashboard(any<Dashboard>(), eq("cookie-key"))).thenAnswer { it.arguments[0] }
+        // When / Then
+        mockMvc.perform(
+            post("/api/dashboard").cookie(Cookie("sol4_api_key", "cookie-key")).contentType(APPLICATION_JSON).content("{}")
+        ).andExpect(status().isCreated)
+        verify(dashboardService).createDashboard(any<Dashboard>(), eq("cookie-key"))
+    }
+
+    @Test
+    fun shouldNotUpdateWithTheKeyOfTheCookie() {
+        // Given
+        whenever(dashboardService.updateDashboard(eq("1"), any<Dashboard>(), eq(null)))
+            .thenAnswer { throw IllegalAccessException("API key required") }
+        // When / Then
+        mockMvc.perform(
+            put("/api/dashboard/1").cookie(Cookie("sol4_api_key", "cookie-key")).contentType(APPLICATION_JSON).content("{}")
+        ).andExpect(status().isUnauthorized)
     }
 
     @Test

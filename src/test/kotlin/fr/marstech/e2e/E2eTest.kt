@@ -129,7 +129,7 @@ abstract class E2eTest {
     /** Headers of a caller allowed to create links and pastes (MLS-292), one key per test. */
     protected val writer: Map<String, String> by lazy { mapOf(apiKey("writer-${java.util.UUID.randomUUID()}")) }
 
-    /** The same key as the `/api-key` cookie a browser sends: it passes the gate but owns nothing (no `X-Api-Key`). */
+    /** The same key as a browser sends it, in the cookie: it owns what it creates, but does not authorize a dashboard `PUT`. */
     protected val writerCookie: Map<String, String> by lazy { mapOf("Cookie" to "sol4_api_key=${writer.values.single()}") }
 
     protected fun HttpResponse<String>.json(): JsonNode = json.readTree(body())

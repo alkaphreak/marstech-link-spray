@@ -69,6 +69,7 @@ internal class ApiKeyContentE2eTest : E2eTest() {
         listOf("get", "form", "s1", "s2", "s3", "head", "key").forEach { assertTrue(page.text().contains("https://example.com/$it"), it) }
         assertTrue(page.text().contains("key paste"))
         assertFalse(page.text().contains("secret body"))
+        assertTrue(page.getElementById("not-covered")!!.text().contains("Dashboards and images"))
     }
 
     @Test

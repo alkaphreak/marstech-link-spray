@@ -284,8 +284,10 @@ rtk mvn test -f pom.xml
   Platform settings, or the app spec), which redeploys it; put `latest` back with the next release, otherwise
   `release.yml` redeploys the old image. Images up to `v2.1.1` run on virtual threads: also set the
   `SPRING_THREADS_VIRTUAL_ENABLED=false` variable (it covers the requests, not the five uses hard-coded there). Images up to `v2.1.2` ignore
-  `isEnabled` on pastes: those disabled with their API key are readable again, short links stay disabled (MLS-295).
-  They ignore `expiresAt` on pastes too: expired pastes are readable again (MLS-302)
+  `isEnabled` on pastes: those disabled with their API key are readable again (MLS-295). Short links stay disabled with images `v2.1.0`
+  to `v2.1.2` only, older ones ignore the flag (MLS-17); these three do not clear `disabledWithKeyAt`, so a link enabled
+  then disabled by hand during the rollback would be enabled again by a later "Undo" of its key's content (MLS-304).
+  Images up to `v2.1.2` ignore `expiresAt` on pastes too: expired pastes are readable again (MLS-302)
 - **Changelog**: move `[Unreleased]` into `[X.Y.Z]` (changelogger skill) and merge it before dispatching
   `release.yml`, which never edits `CHANGELOG.md` (v0.6.6, v0.7.0 and v0.8.0 shipped without a section, MLS-254)
 - **Release bump**: choose `release.yml`'s `bump` input by semver from what the release holds, never the
