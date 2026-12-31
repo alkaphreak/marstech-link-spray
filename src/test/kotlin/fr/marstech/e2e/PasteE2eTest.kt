@@ -1,9 +1,12 @@
 package fr.marstech.e2e
 
+import org.bson.Document
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.Instant
+import java.util.Date
 
 internal class PasteE2eTest : E2eTest() {
 
@@ -62,6 +65,25 @@ internal class PasteE2eTest : E2eTest() {
         assertEquals(400, postJson("/api/paste", """{"content":"x","password":"abc"}""", writer).statusCode())
         assertEquals(400, postJson("/api/paste", """{"content":"x","expiration":"FOREVER"}""", writer).statusCode())
         assertEquals(400, postJson("/api/paste", "{not json", writer).statusCode())
+    }
+
+    @Test
+    fun shouldAnswer404ForExpiredPaste() {
+        val id = createPaste("""{"content":"expired e2e","expiration":"ONE_HOUR"}""")
+        val paths = listOf("/api/paste/$id", "/api/paste/$id/raw", "/paste/$id", "/paste/$id/raw")
+        paths.forEach { assertEquals(200, get(it).statusCode(), it) }
+
+        val moved = mongo.getCollection("pastes").updateOne(
+            Document("_id", id),
+            Document("\$set", Document("expiresAt", Date.from(Instant.now().minusSeconds(60)))),
+        )
+        assertEquals(1, moved.modifiedCount)
+
+        paths.forEach {
+            val answer = get(it)
+            assertEquals(404, answer.statusCode(), it)
+            assertFalse(answer.body().contains("expired e2e"), it)
+        }
     }
 
     @Test

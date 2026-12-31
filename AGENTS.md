@@ -90,6 +90,8 @@ src/main/kotlin/fr/marstech/mtlinkspray/
 - Shorten URL: `GET /api/url-shortener/shorten?url=` (or `POST /api/url-shortener`, 201 Created, MLS-258) → `ShortenerApiController` → `ShortenerService` → `ShortLinkStore` (MongoDB)
 - Resolve short code: `GET /{code}` → `UrlRedirectController` → `ShortenerService` → redirect; the User-Agent is matched in memory by `BotUserAgents` (vendored patterns in `resources/bot-user-agents/`, refresh steps in its README): robots bump `botClickCount`, people `clickCount` and `lastClickedAt` (MLS-273); a disabled (`isEnabled`) or expired (`expiresAt`) link answers 404 like an unknown one, its stats too, with no click counted (MLS-17)
 - Create paste: `POST /api/paste` → `PasteApiController` (`PasteRequest.toDraft()`, `ClientContext`) → `PasteService` → `PasteStore`
+- Read paste: every read route goes through `PasteService.getPaste`, where a disabled or expired paste (`Paste.isReadableAt`)
+  answers as an unknown one, 404. Expired pastes stay in the database, nothing deletes them (MLS-302)
 - API key on creation (MLS-292): `ApiKeyGateConfig` (`adapter/inbound/web/apikey`) registers `ApiKeyGate` on every route that
   stores a short link, a paste or a dashboard (`POST /api/url-shortener`, `GET`/`HEAD /api/url-shortener/shorten`, `GET /api/spray` (always
   shortened since MLS-293, `/spray/open` lists this host's short links only), `POST /spray`, `POST /api/paste`, `/api/dashboard`, `/shortener`, `/spray/shorten`, `/paste`, `/dashboard`): a valid key from the `X-Api-Key` header or the `sol4_api_key` cookie,
@@ -282,7 +284,8 @@ rtk mvn test -f pom.xml
   Platform settings, or the app spec), which redeploys it; put `latest` back with the next release, otherwise
   `release.yml` redeploys the old image. Images up to `v2.1.1` run on virtual threads: also set the
   `SPRING_THREADS_VIRTUAL_ENABLED=false` variable (it covers the requests, not the five uses hard-coded there). Images up to `v2.1.2` ignore
-  `isEnabled` on pastes: those disabled with their API key are readable again, short links stay disabled (MLS-295)
+  `isEnabled` on pastes: those disabled with their API key are readable again, short links stay disabled (MLS-295).
+  They ignore `expiresAt` on pastes too: expired pastes are readable again (MLS-302)
 - **Changelog**: move `[Unreleased]` into `[X.Y.Z]` (changelogger skill) and merge it before dispatching
   `release.yml`, which never edits `CHANGELOG.md` (v0.6.6, v0.7.0 and v0.8.0 shipped without a section, MLS-254)
 - **Release bump**: choose `release.yml`'s `bump` input by semver from what the release holds, never the

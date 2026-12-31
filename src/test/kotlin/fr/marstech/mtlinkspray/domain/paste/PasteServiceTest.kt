@@ -2,6 +2,7 @@ package fr.marstech.mtlinkspray.domain.paste
 import fr.marstech.mtlinkspray.adapter.outbound.security.BCryptPasswordHasher
 import fr.marstech.mtlinkspray.domain.shared.ClientContext
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -9,6 +10,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.time.LocalDateTime
 
 class PasteServiceTest {
 
@@ -62,6 +64,42 @@ class PasteServiceTest {
 
         assertThrows<NoSuchElementException> { pasteService.getPaste("off", null) }
         assertThrows<NoSuchElementException> { pasteService.isPasswordProtected("off") }
+    }
+
+    @Test
+    fun getPasteShouldAnswerAnExpiredPasteAsAnUnknownOne() {
+        val expired = Paste(
+            id = "old",
+            content = "Hello",
+            passwordHash = passwordHasher.hash("secret"),
+            isPasswordProtected = true,
+            expiresAt = LocalDateTime.now().minusMinutes(1),
+        )
+        whenever(pasteStore.findById("old")).thenReturn(expired)
+
+        assertThrows<NoSuchElementException> { pasteService.getPaste("old", "secret") }
+        assertThrows<NoSuchElementException> { pasteService.getPaste("old", "wrong") }
+        assertThrows<NoSuchElementException> { pasteService.isPasswordProtected("old") }
+    }
+
+    @Test
+    fun getPasteShouldReturnAPasteThatHasNotExpired() {
+        val expiring = Paste(id = "new", content = "Hello", expiresAt = LocalDateTime.now().plusDays(1))
+        val withoutExpiration = Paste(id = "older", content = "Hello", expiresAt = null)
+        whenever(pasteStore.findById("new")).thenReturn(expiring)
+        whenever(pasteStore.findById("older")).thenReturn(withoutExpiration)
+
+        assertEquals(expiring, pasteService.getPaste("new", null))
+        assertEquals(withoutExpiration, pasteService.getPaste("older", null))
+    }
+
+    @Test
+    fun aPasteShouldExpireAtItsExpirationDate() {
+        val expiresAt = LocalDateTime.of(2026, 12, 31, 12, 0)
+        val paste = Paste(content = "Hello", expiresAt = expiresAt)
+
+        assertTrue(paste.isReadableAt(expiresAt.minusNanos(1)))
+        assertFalse(paste.isReadableAt(expiresAt))
     }
 
     @Test
