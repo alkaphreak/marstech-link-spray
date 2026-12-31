@@ -11,12 +11,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Short links and pastes record the API key that created them, and a new admin page per key (`/admin/api-keys`,
   "Content") lists them and disables them together when the key leaks, from a chosen date on, with an undo. The key must
-  be disabled first, and content created before this version records no key, so it is not listed (MLS-295)
+  be disabled first, and content created before this version records no key, so it is not listed. Dashboards and images
+  are not covered, and the page says so (MLS-295, MLS-304)
 
 ### Changed
 
-- A dashboard created from the web form belongs to the API key that created it, which can now edit it through the API,
-  like a dashboard created with an `X-Api-Key` header (MLS-295)
+- A dashboard created from the web form, or through the API with the key in the browser cookie only, belongs to the API
+  key that created it, which can now edit it through the API with an `X-Api-Key` header (MLS-295, MLS-304)
 - API key log lines hold the key's identifiers only, no longer the name and namespace typed by the admin, and a value
   received from outside can no longer add a line to the application's own log messages, stack traces excepted (MARSTECH-1024)
 - The home page no longer shows the site name in small capitals above its title (MARSTECH-1053)

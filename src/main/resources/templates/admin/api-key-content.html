@@ -21,6 +21,8 @@
                 <p>Short links and pastes created with <strong th:text="${report.apiKey.name}">app name</strong>
                     (key ID <code th:text="${report.apiKey.keyId}">keyId</code>), to take them down together when the
                     key leaks (MLS-295). Content created before keys were recorded is not listed.</p>
+                <p id="not-covered"><strong>Dashboards and images</strong> created with this key are not covered: they
+                    are not listed, and stay online after their key's content is disabled here.</p>
                 <p>After a leak, in this order: disable the key, disable its content here, regenerate its secret, enable
                     it again. A regenerated key keeps its content: created later, yours would be disabled too.</p>
                 <a href="/admin/api-keys" th:href="@{/admin/api-keys}">Back to the API keys</a>

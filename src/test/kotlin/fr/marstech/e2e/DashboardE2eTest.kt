@@ -1,8 +1,10 @@
 package fr.marstech.e2e
 
+import org.bson.Document
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.Date
 import java.util.UUID
 
 internal class DashboardE2eTest : E2eTest() {
@@ -14,7 +16,7 @@ internal class DashboardE2eTest : E2eTest() {
             """"items":[{"name":"Example","url":"$url"}]}"""
 
     @Test
-    fun shouldCreateAnonymousDashboardAndServeItsPublicPage() {
+    fun shouldCreateDashboardAndServeItsPublicPage() {
         val slug = slug()
         val created = postJson("/api/dashboard", dashboard(slug), writerCookie)
         assertEquals(201, created.statusCode(), created.body())
@@ -46,8 +48,20 @@ internal class DashboardE2eTest : E2eTest() {
     }
 
     @Test
-    fun shouldRefuseUpdateOfAnonymousDashboard() {
+    fun shouldLetTheKeyOfTheCookieOwnTheDashboard() {
         val id = postJson("/api/dashboard", dashboard(), writerCookie).json()["id"].asString()
+
+        val update = """{"id":"$id","name":"Renamed","items":[]}"""
+        assertEquals(401, sendJson("PUT", "/api/dashboard/$id", update, writerCookie).statusCode())
+        assertEquals(200, sendJson("PUT", "/api/dashboard/$id", update, writer).statusCode())
+    }
+
+    @Test
+    fun shouldRefuseUpdateOfAnonymousDashboard() {
+        // Stored before a key was required, so without an owner
+        val id = "anon-${UUID.randomUUID()}"
+        mongo.insert(Document("_id", id).append("name", "Anonymous").append("creationDate", Date()), "mt-link-spray-dashboard-entity")
+        assertEquals(200, get("/api/dashboard/$id").statusCode())
         val key = apiKey("dash-anon-${UUID.randomUUID()}")
         assertEquals(403, sendJson("PUT", "/api/dashboard/$id", """{"id":"$id","name":"x"}""", mapOf(key)).statusCode())
     }
