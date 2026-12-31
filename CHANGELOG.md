@@ -7,12 +7,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-31
+
 ### Added
 
 - Short links and pastes record the API key that created them, and a new admin page per key (`/admin/api-keys`,
-  "Content") lists them and disables them together when the key leaks, from a chosen date on, with an undo. The key must
-  be disabled first, and content created before this version records no key, so it is not listed. Dashboards and images
-  are not covered, and the page says so (MLS-295, MLS-304)
+  "Content") lists them and lets an admin disable them together when the key leaks, from a chosen date on, with an undo.
+  The key must be disabled first, and content created before this version records no key, so it is not listed. Dashboards
+  and images are not covered, and the page says so (MLS-295, MLS-304)
 
 ### Changed
 
@@ -25,13 +27,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - A paste is no longer readable after the expiration chosen when it was created: it answers 404 like an unknown one, on
-  the API and on the site. The date was stored but never applied, so pastes already
-  past it stop being readable too. Expired pastes stay in the database (MLS-302)
+  the API and on the site. The date was stored but never applied, so pastes already past it stop being readable too.
+  Expired pastes stay in the database (MLS-302)
 - The App Platform template is accepted again: its restart alert used a threshold of 0, which App Platform refuses
   (MLS-300)
 - More than 16 simple DNS lookups at once are refused immediately with a retry message (503 on `/api/dns`,
   `/api/dns/reverse` and the DNS page, a tool error over MCP), so that slow resolvers cannot hold every request thread
   (MLS-301)
+
+### Dependencies
+
+- ZXing 3.5.4 → 3.6.0, AWS SDK S3 2.61.3 → 2.61.7, openhtmltopdf-pdfbox 1.2.8 → 1.4.1, and the Maven wrapper
+  3.3.4 → 3.4.0 (Dependabot maven group, #336)
 
 ## [2.1.2] - 2026-12-26
 
