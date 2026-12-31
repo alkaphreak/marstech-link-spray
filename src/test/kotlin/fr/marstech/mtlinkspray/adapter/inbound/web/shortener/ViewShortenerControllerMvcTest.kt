@@ -1,4 +1,6 @@
 package fr.marstech.mtlinkspray.adapter.inbound.web.shortener
+import org.junit.jupiter.api.BeforeEach
+import fr.marstech.mtlinkspray.domain.shared.ApiCaller
 import fr.marstech.mtlinkspray.domain.shared.ApiKeyResolver
 import fr.marstech.mtlinkspray.MtLinkSprayApplication
 import fr.marstech.mtlinkspray.config.SecurityConfig
@@ -9,6 +11,7 @@ import fr.marstech.mtlinkspray.domain.shared.ForbiddenException
 import fr.marstech.mtlinkspray.domain.shortener.ShortenerService
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -42,10 +45,15 @@ class ViewShortenerControllerMvcTest {
     @MockitoBean
     lateinit var writeSignatureService: fr.marstech.mtlinkspray.domain.signature.WriteSignatureService
 
+    @BeforeEach
+    fun acceptAnyKey() {
+        whenever(apiKeyResolver.resolve(anyOrNull())).thenReturn(ApiCaller(apiKeyId = "key1", namespace = "app"))
+    }
+
     @Test
     fun shouldRecordWriteSignatureWithFingerprint() {
         // Given
-        whenever(shortenerService.shorten(any<String>(), any())).thenReturn("https://short.ly/abc123")
+        whenever(shortenerService.shorten(any<String>(), any(), org.mockito.kotlin.eq("key1"))).thenReturn("https://short.ly/abc123")
 
         // When
         mockMvc.perform(post("/shortener").param(INPUT_LINK, "https://example.com").param("fp", "ab".repeat(32)))
@@ -63,7 +71,7 @@ class ViewShortenerControllerMvcTest {
     @Test
     fun shouldShortenValidUrl() {
         // Given
-        whenever(shortenerService.shorten(any<String>(), any())).thenReturn("https://short.ly/abc123")
+        whenever(shortenerService.shorten(any<String>(), any(), org.mockito.kotlin.eq("key1"))).thenReturn("https://short.ly/abc123")
 
         // When / Then
         mockMvc.perform(post("/shortener").param(INPUT_LINK, "https://example.com"))
@@ -78,7 +86,7 @@ class ViewShortenerControllerMvcTest {
         // When / Then
         mockMvc.perform(post("/shortener").param(INPUT_LINK, tooLong))
             .andExpect(status().isBadRequest)
-        verify(shortenerService, never()).shorten(any<String>(), any())
+        verify(shortenerService, never()).shorten(any<String>(), any(), anyOrNull())
     }
 
     @Test
@@ -86,13 +94,13 @@ class ViewShortenerControllerMvcTest {
         // When / Then
         mockMvc.perform(post("/shortener").param(INPUT_LINK, "ftp://example.com/file"))
             .andExpect(status().isBadRequest)
-        verify(shortenerService, never()).shorten(any<String>(), any())
+        verify(shortenerService, never()).shorten(any<String>(), any(), anyOrNull())
     }
 
     @Test
     fun shouldRenderA403PageForAMaliciousUrl() {
         // Given (MLS-120)
-        whenever(shortenerService.shorten(any<String>(), any())).thenThrow(ForbiddenException(ShortenerService.MALICIOUS_URL))
+        whenever(shortenerService.shorten(any<String>(), any(), anyOrNull())).thenThrow(ForbiddenException(ShortenerService.MALICIOUS_URL))
 
         // When / Then
         mockMvc.perform(post("/shortener").param(INPUT_LINK, "https://evil.example").accept(MediaType.TEXT_HTML))

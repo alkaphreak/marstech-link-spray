@@ -14,4 +14,8 @@ data class Paste(
     val creationDate: LocalDateTime = LocalDateTime.now(),
     val expiresAt: LocalDateTime? = null,
     val authorIpAddress: String? = null,
+    /** The API key that created the paste (MLS-295); null for older pastes. */
+    val apiKeyId: String? = null,
+    /** A disabled paste answers as an unknown one, e.g. taken down with a leaked key (MLS-295). */
+    val isEnabled: Boolean = true,
 )

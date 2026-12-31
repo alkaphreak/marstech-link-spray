@@ -12,6 +12,8 @@ data class ShortLink(
     val botClickCount: Long = 0,
     /** A disabled link no longer redirects, e.g. taken down after an abuse report (MLS-17). */
     val isEnabled: Boolean = true,
+    /** Disabled with all the content of its API key: undoing that enables the link again (MLS-295). */
+    val isDisabledWithKey: Boolean = false,
     /** Past this date the link no longer redirects; never set by the shortener today (MLS-17). */
     val expiresAt: LocalDateTime? = null,
 ) {

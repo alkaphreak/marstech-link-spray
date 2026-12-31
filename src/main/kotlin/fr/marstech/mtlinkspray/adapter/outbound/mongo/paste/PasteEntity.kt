@@ -29,6 +29,10 @@ data class PasteEntity(
     val isPrivate: Boolean = false,
     val isPasswordProtected: Boolean = false,
     val viewHistory: MutableList<HistoryItem> = mutableListOf(),
+    /** The API key that created the paste (MLS-295); null for older pastes. */
+    val apiKeyId: String? = null,
+    /** Set when the paste was disabled with all the content of its key, see `MongoApiKeyContent` (MLS-295). */
+    val disabledWithKeyAt: LocalDateTime? = null,
 ) : StandardEntity {
     fun toDomain() = Paste(
         id = id,
@@ -41,6 +45,8 @@ data class PasteEntity(
         creationDate = creationDate,
         expiresAt = expiresAt,
         authorIpAddress = author.ipAddress,
+        apiKeyId = apiKeyId,
+        isEnabled = isEnabled,
     )
 
     companion object {
@@ -57,6 +63,8 @@ data class PasteEntity(
                 passwordHash = passwordHash,
                 isPrivate = isPrivate,
                 isPasswordProtected = isPasswordProtected,
+                apiKeyId = apiKeyId,
+                isEnabled = isEnabled,
             )
         }
     }

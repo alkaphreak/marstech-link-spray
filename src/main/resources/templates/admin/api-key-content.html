@@ -1,0 +1,115 @@
+<!--/*@thymesVar id="report" type="fr.marstech.mtlinkspray.domain.apikey.ApiKeyContentReport"*/-->
+<!--/*@thymesVar id="since" type="java.time.LocalDateTime"*/-->
+<!--/*@thymesVar id="serverTime" type="java.time.LocalDateTime"*/-->
+<!DOCTYPE html>
+<html data-bs-theme="dark" lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{index.html :: html-head}">
+    <title></title>
+</head>
+<body>
+
+<header th:replace="~{index.html :: body-header}">
+    <!-- nav bar-->
+</header>
+<main id="main">
+
+<section class="intro-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col">
+                <h3>API Key Content - Admin</h3>
+                <p>Short links and pastes created with <strong th:text="${report.apiKey.name}">app name</strong>
+                    (key ID <code th:text="${report.apiKey.keyId}">keyId</code>), to take them down together when the
+                    key leaks (MLS-295). Content created before keys were recorded is not listed.</p>
+                <p>After a leak, in this order: disable the key, disable its content here, regenerate its secret, enable
+                    it again. A regenerated key keeps its content: created later, yours would be disabled too.</p>
+                <a href="/admin/api-keys" th:href="@{/admin/api-keys}">Back to the API keys</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content-section" th:with="base=${'/admin/api-keys/' + report.apiKey.id + '/content'},
+                                         scope=${since != null ? ' created since ' + since.toString() : ', whatever their date'}">
+    <div class="container">
+
+        <!-- Date filter -->
+        <form method="get" th:action="@{${base}}">
+            <div class="mb-3">
+                <label class="form-label" for="input-since">Created since (empty: everything)</label>
+                <input class="form-control" id="input-since" name="since" type="datetime-local"
+                       th:value="${since}"/>
+                <div class="form-text">
+                    Server time, now <span id="server-time" th:text="${serverTime}">2026-12-30T18:00</span>.
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Filter</button>
+        </form>
+
+        <!-- Take down and undo -->
+        <div class="mt-4">
+            <div class="alert alert-warning" id="key-enabled" role="alert" th:if="${report.apiKey.isEnabled}">
+                This key is enabled: disable it on the API keys page before its content, or it can go on creating some.
+            </div>
+            <form method="post" th:action="@{${base + '/disable'}}"
+                  th:attr="data-confirm=${'Disable ' + report.enabledSummary + scope + '? They will answer 404.'}"
+                  th:if="${!report.apiKey.isEnabled and report.enabled > 0}">
+                <input name="since" th:if="${since}" th:value="${since}" type="hidden"/>
+                <button class="btn btn-outline-danger" id="disable-content" type="submit"
+                        th:text="${'Disable ' + report.enabledSummary + scope}">Disable 3 pastes, 12 short links</button>
+                <div class="form-text">Reload this page after a minute: a request in progress when the key was disabled
+                    can still have created content.</div>
+            </form>
+            <form method="post" th:action="@{${base + '/restore'}}"
+                  th:attr="data-confirm=${'Enable again the ' + report.restorable + ' item(s) disabled with this key?'}"
+                  th:if="${report.restorable > 0}">
+                <input name="since" th:if="${since}" th:value="${since}" type="hidden"/>
+                <button class="btn btn-outline-secondary" id="restore-content" type="submit"
+                        th:text="${'Undo: enable again the ' + report.restorable + ' item(s) disabled with this key, whatever their date'}">
+                    Undo
+                </button>
+            </form>
+        </div>
+
+        <!-- One table per kind of content -->
+        <div class="mt-4" th:each="section : ${report.sections}">
+            <h5 th:text="${section.count.total + ' ' + section.kind + ', ' + section.count.enabled + ' enabled'}">
+                12 short links, 12 enabled</h5>
+            <p class="form-text" th:if="${section.count.total > #lists.size(section.latest)}"
+               th:text="${'The latest ' + #lists.size(section.latest) + ' are listed.'}">The latest 100 are listed.</p>
+            <div class="table-responsive" th:unless="${#lists.isEmpty(section.latest)}">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Id</th>
+                        <th scope="col">Target or title</th>
+                        <th scope="col">Created</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="item : ${section.latest}">
+                        <td th:text="${item.id}">aB3xY9</td>
+                        <td class="text-break" th:text="${item.label} ?: 'Untitled'">https://example.com</td>
+                        <td th:text="${item.creationDate}">2026-12-30</td>
+                        <td>
+                                <span class="badge"
+                                      th:classappend="${item.isEnabled} ? 'text-bg-success' : 'text-bg-secondary'"
+                                      th:text="${item.isEnabled} ? 'Enabled' : 'Disabled'">
+                                    Enabled
+                                </span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+</main>
+<div class="d-none" th:replace="~{index.html :: footer-div-script}">
+</div>
+</body>
+</html>

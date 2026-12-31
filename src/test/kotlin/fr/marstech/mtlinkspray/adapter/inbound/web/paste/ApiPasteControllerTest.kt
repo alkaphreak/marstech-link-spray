@@ -1,4 +1,8 @@
 package fr.marstech.mtlinkspray.adapter.inbound.web.paste
+import org.mockito.kotlin.whenever
+import org.mockito.kotlin.anyOrNull
+import org.junit.jupiter.api.BeforeEach
+import fr.marstech.mtlinkspray.domain.shared.ApiCaller
 import fr.marstech.mtlinkspray.domain.shared.ApiKeyResolver
 import fr.marstech.mtlinkspray.adapter.inbound.web.common.RootApiController
 import tools.jackson.databind.ObjectMapper
@@ -40,6 +44,11 @@ class ApiPasteControllerTest {
     lateinit var pasteService: PasteService
 
     private val objectMapper: ObjectMapper = jacksonObjectMapper()
+
+    @BeforeEach
+    fun acceptAnyKey() {
+        whenever(apiKeyResolver.resolve(anyOrNull())).thenReturn(ApiCaller(apiKeyId = "key1", namespace = "app"))
+    }
 
     @Test
     fun shouldCreatePasteAndReturnResponse() {

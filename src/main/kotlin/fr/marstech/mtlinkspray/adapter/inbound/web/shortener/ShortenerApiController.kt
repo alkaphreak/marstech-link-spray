@@ -1,4 +1,5 @@
 package fr.marstech.mtlinkspray.adapter.inbound.web.shortener
+import fr.marstech.mtlinkspray.adapter.inbound.web.common.NetworkUtils.clientContext
 import fr.marstech.mtlinkspray.domain.shortener.LinkStats
 import fr.marstech.mtlinkspray.domain.shortener.ShortenerService
 import fr.marstech.mtlinkspray.adapter.inbound.web.common.ValidUrl
@@ -52,7 +53,7 @@ class ShortenerApiController(
     private fun shorten(inputUrl: String, httpServletRequest: HttpServletRequest): String = when {
         // In some case the validation may be bypassed
         inputUrl.isNotBlank() ->
-            shortenerService.shorten(inputUrl, RequestLinkUrls(httpServletRequest))
+            shortenerService.shorten(inputUrl, RequestLinkUrls(httpServletRequest), clientContext(httpServletRequest).apiKeyId)
                 ?: throw IllegalStateException("Failed to shorten URL")
 
         else -> throw IllegalArgumentException("URL cannot be blank")

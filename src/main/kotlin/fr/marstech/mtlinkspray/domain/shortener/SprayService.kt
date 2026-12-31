@@ -14,7 +14,7 @@ class SprayService(
      * then shortens the resulting spray link into a single short URL.
      *
      * @param urls   the list of raw target URLs
-     * @param client the caller, whose IP pays the write quota
+     * @param client the caller, whose IP pays the write quota and whose API key is recorded on every link
      * @param links  builds the absolute short and spray URLs
      * @return a single shortened URL that redirects to a spray page of shortened links
      */
@@ -39,11 +39,11 @@ class SprayService(
         // and the spray link only wraps the short links just created from them (MLS-120)
         shortenerService.rejectMalicious(urls)
         val shortenedUrls = urls.map { url ->
-            (shortenerService.store(url, links)
+            (shortenerService.store(url, links, client.apiKeyId)
                 ?: throw UrlShorteningException("Failed to shorten URL", null))
                 .also(onChildShortened)
         }
-        return shortenerService.store(links.spray(shortenedUrls), links)
+        return shortenerService.store(links.spray(shortenedUrls), links, client.apiKeyId)
             ?: throw UrlShorteningException("Failed to shorten spray URL", null)
     }
 

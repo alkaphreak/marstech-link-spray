@@ -1,4 +1,6 @@
 package fr.marstech.mtlinkspray.adapter.inbound.web.shortener
+import org.junit.jupiter.api.BeforeEach
+import fr.marstech.mtlinkspray.domain.shared.ApiCaller
 import fr.marstech.mtlinkspray.domain.shared.ApiKeyResolver
 import fr.marstech.mtlinkspray.domain.shortener.LinkStats
 import fr.marstech.mtlinkspray.MtLinkSprayApplication
@@ -8,6 +10,7 @@ import fr.marstech.mtlinkspray.adapter.inbound.web.common.GlobalRestExceptionHan
 import fr.marstech.mtlinkspray.domain.shortener.ShortenerService
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
@@ -39,12 +42,17 @@ class ShortenerApiControllerTest {
     @MockitoBean
     lateinit var shortenerService: ShortenerService
 
+    @BeforeEach
+    fun acceptAnyKey() {
+        whenever(apiKeyResolver.resolve(anyOrNull())).thenReturn(ApiCaller(apiKeyId = "key1", namespace = "app"))
+    }
+
     @Test
     fun shouldGetShortenedUrl() {
         val inputUrl = "https://example.com"
         val shortenedUrl = "https://short.ly/abc123"
 
-        whenever(shortenerService.shorten(any<String>(), any())).thenReturn(shortenedUrl)
+        whenever(shortenerService.shorten(any<String>(), any(), org.mockito.kotlin.eq("key1"))).thenReturn(shortenedUrl)
 
         mockMvc.perform(get("/api/url-shortener/shorten").param("url", inputUrl))
             .andExpect(status().isOk)
@@ -79,7 +87,7 @@ class ShortenerApiControllerTest {
 
     @Test
     fun shouldHandleServiceException() {
-        whenever(shortenerService.shorten(any<String>(), any()))
+        whenever(shortenerService.shorten(any<String>(), any(), anyOrNull()))
             .thenThrow(IllegalArgumentException("Service error"))
 
         mockMvc.perform(get("/api/url-shortener/shorten").param("url", "https://example.com"))
@@ -90,7 +98,7 @@ class ShortenerApiControllerTest {
     fun shouldReturn500WhenServiceReturnsNull() {
         // Given
         val inputUrl = "https://example.com"
-        whenever(shortenerService.shorten(any<String>(), any())).thenReturn(null)
+        whenever(shortenerService.shorten(any<String>(), any(), org.mockito.kotlin.eq("key1"))).thenReturn(null)
 
         // When / Then
         mockMvc.perform(get("/api/url-shortener/shorten").param("url", inputUrl))
@@ -101,7 +109,7 @@ class ShortenerApiControllerTest {
     fun shouldCreateShortenedUrlWith201() {
         // Given
         val shortenedUrl = "https://short.ly/abc123"
-        whenever(shortenerService.shorten(any<String>(), any())).thenReturn(shortenedUrl)
+        whenever(shortenerService.shorten(any<String>(), any(), org.mockito.kotlin.eq("key1"))).thenReturn(shortenedUrl)
 
         // When / Then
         mockMvc.perform(post("/api/url-shortener").contentType(APPLICATION_JSON).content("""{"url":"https://example.com"}"""))
@@ -120,7 +128,7 @@ class ShortenerApiControllerTest {
     @Test
     fun shouldReturn500OnPostWhenServiceReturnsNull() {
         // Given
-        whenever(shortenerService.shorten(any<String>(), any())).thenReturn(null)
+        whenever(shortenerService.shorten(any<String>(), any(), org.mockito.kotlin.eq("key1"))).thenReturn(null)
 
         // When / Then
         mockMvc.perform(post("/api/url-shortener").contentType(APPLICATION_JSON).content("""{"url":"https://example.com"}"""))

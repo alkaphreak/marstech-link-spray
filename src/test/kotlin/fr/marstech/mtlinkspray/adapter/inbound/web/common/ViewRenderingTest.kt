@@ -1,5 +1,11 @@
 package fr.marstech.mtlinkspray.adapter.inbound.web.common
+import fr.marstech.mtlinkspray.domain.apikey.ApiKey
+import fr.marstech.mtlinkspray.domain.apikey.ApiKeyContentReport
+import fr.marstech.mtlinkspray.domain.apikey.ApiKeyContentSection
+import fr.marstech.mtlinkspray.domain.apikey.ApiKeyContentService
 import fr.marstech.mtlinkspray.domain.apikey.ApiKeyService
+import fr.marstech.mtlinkspray.domain.shared.ApiKeyContentCount
+import fr.marstech.mtlinkspray.domain.shared.ApiKeyContentItem
 import fr.marstech.mtlinkspray.domain.signature.WriteSignatureService
 import org.hamcrest.Matchers.containsString
 import fr.marstech.mtlinkspray.domain.dashboard.Dashboard
@@ -23,6 +29,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import fr.marstech.mtlinkspray.config.SecurityConfig
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.time.LocalDateTime
 
 /**
  * Renders every Thymeleaf view through the full context (MLS-245): the per-controller unit tests
@@ -40,6 +47,9 @@ internal class ViewRenderingTest {
     // also implements ApiKeyResolver, so this one mock serves both types.
     @MockitoBean
     private lateinit var apiKeyService: ApiKeyService
+
+    @MockitoBean
+    private lateinit var apiKeyContentService: ApiKeyContentService
 
     @MockitoBean
     private lateinit var writeSignatureService: WriteSignatureService
@@ -120,6 +130,22 @@ internal class ViewRenderingTest {
             .andExpect(status().isOk)
             .andExpect(content().string(containsString("id=\"input-namespace\"")))
             .andExpect(header().string("Content-Security-Policy", SecurityConfig.CONTENT_SECURITY_POLICY))
+    }
+
+    @Test
+    fun shouldRenderAdminApiKeyContentView() {
+        // Given
+        val key = ApiKey(id = "id1", name = "App", keyId = "key1", secretHash = "hash", namespace = "app", isEnabled = false)
+        val untitled = ApiKeyContentItem(id = "p1", label = null, creationDate = LocalDateTime.now(), isEnabled = true)
+        val section = ApiKeyContentSection("pastes", ApiKeyContentCount(total = 150, enabled = 1, restorable = 1), listOf(untitled))
+        whenever(apiKeyContentService.getContent("id1", null)).thenReturn(ApiKeyContentReport(key, listOf(section)))
+        // When / Then
+        mockMvc.perform(get("/admin/api-keys/id1/content").with(httpBasic(adminUsername, adminPassword)))
+            .andExpect(status().isOk)
+            .andExpect(content().string(containsString("Untitled")))
+            .andExpect(content().string(containsString("The latest 1 are listed.")))
+            .andExpect(content().string(containsString("data-confirm=\"Disable 1 pastes, whatever their date?")))
+            .andExpect(content().string(containsString("id=\"restore-content\"")))
     }
 
     @Test

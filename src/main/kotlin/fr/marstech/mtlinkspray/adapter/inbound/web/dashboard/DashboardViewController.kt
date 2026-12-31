@@ -1,4 +1,5 @@
 package fr.marstech.mtlinkspray.adapter.inbound.web.dashboard
+import fr.marstech.mtlinkspray.adapter.inbound.web.apikey.apiKey
 import fr.marstech.mtlinkspray.adapter.inbound.web.common.ThymeleafViewControllerInterface
 import fr.marstech.mtlinkspray.adapter.inbound.web.common.ViewNameEnum.DASHBOARD
 import fr.marstech.mtlinkspray.domain.dashboard.DashboardService
@@ -16,8 +17,12 @@ class DashboardViewController(val dashboardService: DashboardService) : Thymelea
     fun getView(httpServletRequest: HttpServletRequest): ModelAndView = getModelAndView(httpServletRequest)
 
     @PostMapping
-    fun postView(@RequestParam(name = "input-dashboard-name") @NotBlank inputDashboardName: String): String =
-        getRedirectUrl("/dashboard/${dashboardService.createDashboard(inputDashboardName).id}")
+    fun postView(
+        @RequestParam(name = "input-dashboard-name") @NotBlank inputDashboardName: String,
+        httpServletRequest: HttpServletRequest,
+    ): String =
+        // The key that passed the gate, header or cookie, owns the dashboard (MLS-295)
+        getRedirectUrl("/dashboard/${dashboardService.createDashboard(inputDashboardName, httpServletRequest.apiKey()).id}")
 
     @GetMapping("/{id}")
     fun getDashboardById(

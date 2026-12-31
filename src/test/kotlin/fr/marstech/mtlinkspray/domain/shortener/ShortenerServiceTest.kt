@@ -93,7 +93,7 @@ internal class ShortenerServiceTest {
         whenever(linkItemRepository.insert(any<LinkItem>())).thenReturn(linkItem)
         whenever(linkItemRepository.findById(id)).thenReturn(Optional.of(linkItem))
         whenever(randomIdGeneratorService.getGeneratedFreeId()).thenReturn(id)
-        shortenerService.shorten("https://www.example.com", RequestLinkUrls(httpServletRequest)).let {
+        shortenerService.shorten("https://www.example.com", RequestLinkUrls(httpServletRequest), null).let {
             Assertions.assertNotNull(it)
             val shortenedUrl = it!!
             Assertions.assertTrue(shortenedUrl.contains("http://localhost:8080/"))
@@ -107,7 +107,7 @@ internal class ShortenerServiceTest {
         whenever(linkItemRepository.insert(any<LinkItem>())).thenReturn(null)
         val exception: Exception? = Assertions.assertThrows(
             NullPointerException::class.java
-        ) { shortenerService.shorten("invalid-url", RequestLinkUrls(httpServletRequest)) }
+        ) { shortenerService.shorten("invalid-url", RequestLinkUrls(httpServletRequest), null) }
         Assertions.assertInstanceOf(NullPointerException::class.java, exception)
     }
 
@@ -129,7 +129,7 @@ internal class ShortenerServiceTest {
         whenever(linkItemRepository.insert(any<LinkItem>())).thenReturn(linkItem)
         whenever(linkItemRepository.findById(id)).thenReturn(Optional.of(linkItem))
         whenever(randomIdGeneratorService.getGeneratedFreeId()).thenReturn(id)
-        val shortened = shortenerService.shorten(url, RequestLinkUrls(httpServletRequest))
+        val shortened = shortenerService.shorten(url, RequestLinkUrls(httpServletRequest), null)
         val uid = shortened!!.substring(shortened.lastIndexOf('/') + 1)
         val target = shortenerService.getTarget(uid, BROWSER_UA)
         Assertions.assertEquals(url, target)
@@ -162,7 +162,7 @@ internal class ShortenerServiceTest {
         whenever(linkItemRepository.insert(any<LinkItem>())).thenReturn(linkItem)
         whenever(linkItemRepository.findById(id)).thenReturn(Optional.of(linkItem))
         whenever(randomIdGeneratorService.getGeneratedFreeId()).thenReturn(id)
-        val shortened = shortenerService.shorten(url, RequestLinkUrls(httpServletRequest))
+        val shortened = shortenerService.shorten(url, RequestLinkUrls(httpServletRequest), null)
         val uid = shortened!!.substring(shortened.lastIndexOf('/') + 1)
         val item = linkItemRepository.findById(uid)
         Assertions.assertTrue(item.isPresent)
@@ -177,7 +177,7 @@ internal class ShortenerServiceTest {
             if (item.id == "taken") throw DuplicateKeyException("E11000 duplicate key") else item
         }
 
-        val shortened = shortenerService.shorten("https://www.example.com", RequestLinkUrls(httpServletRequest))
+        val shortened = shortenerService.shorten("https://www.example.com", RequestLinkUrls(httpServletRequest), null)
 
         Assertions.assertTrue(shortened!!.endsWith("/free"))
         verify(linkItemRepository, never()).save(any<LinkItem>())
@@ -188,7 +188,7 @@ internal class ShortenerServiceTest {
         whenever(linkItemRepository.insert(any<LinkItem>())).thenThrow(DuplicateKeyException("E11000 duplicate key"))
 
         Assertions.assertThrows(DuplicateKeyException::class.java) {
-            shortenerService.shorten("https://www.example.com", RequestLinkUrls(httpServletRequest))
+            shortenerService.shorten("https://www.example.com", RequestLinkUrls(httpServletRequest), null)
         }
         verify(linkItemRepository, times(3)).insert(argThat<LinkItem> { id == "test-id" })
     }
@@ -336,7 +336,7 @@ internal class ShortenerServiceTest {
         whenever(urlReputation.anyMalicious(listOf("https://evil.example"))).thenReturn(true)
 
         val e = Assertions.assertThrows(ForbiddenException::class.java) {
-            shortenerService.shorten("https://evil.example", RequestLinkUrls(httpServletRequest))
+            shortenerService.shorten("https://evil.example", RequestLinkUrls(httpServletRequest), null)
         }
         Assertions.assertEquals(ShortenerService.MALICIOUS_URL, e.message)
         verify(linkItemRepository, never()).insert(any<LinkItem>())

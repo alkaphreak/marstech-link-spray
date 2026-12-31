@@ -38,6 +38,8 @@
                     agents), and people's clicks update its last-click date. The User-Agent is read in memory to tell
                     them apart, then discarded. Calls to the API carry no browser fingerprint:
                     the API key already identifies the client application.</p>
+                <p>A short link, a paste, a dashboard or an image also keeps the identifier of the API key that created it, for as
+                    long as the record exists, to tell what was created with a stolen key.</p>
                 <p>Paste, image and abuse report records also keep the IP address of their author for as long as
                     the record exists.</p>
                 <p>To limit abuse, sol4.space counts per IP address the recent creations, abuse reports and anonymous

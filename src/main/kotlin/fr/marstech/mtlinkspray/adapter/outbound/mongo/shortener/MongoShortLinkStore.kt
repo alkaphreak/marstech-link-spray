@@ -10,11 +10,11 @@ import java.time.LocalDateTime
 class MongoShortLinkStore(private val repository: LinkItemRepository) : ShortLinkStore {
 
     // insert, not save: save() upserts, so an ID handed out twice would silently overwrite a link (MLS-246).
-    override fun createWithFreeId(targetUrl: String, attempts: Int, newId: () -> String): ShortLink {
+    override fun createWithFreeId(targetUrl: String, apiKeyId: String?, attempts: Int, newId: () -> String): ShortLink {
         var attempt = 1
         while (true) {
             try {
-                return repository.insert(LinkItem.of(newId(), targetUrl)).toDomain()
+                return repository.insert(LinkItem.of(newId(), targetUrl, apiKeyId)).toDomain()
             } catch (e: DuplicateKeyException) {
                 if (attempt++ >= attempts) throw e
             }
@@ -48,11 +48,12 @@ fun LinkItem.toDomain() = ShortLink(
     lastClickedAt = lastClickedAt,
     botClickCount = botClickCount,
     isEnabled = isEnabled,
+    isDisabledWithKey = disabledWithKeyAt != null,
     expiresAt = expiresAt,
 )
 
 /** A new enabled link with no author, history or metadata, as the shortener has always stored them. */
-fun LinkItem.Companion.of(id: String, targetUrl: String) = LinkItem(
+fun LinkItem.Companion.of(id: String, targetUrl: String, apiKeyId: String?) = LinkItem(
     id = id,
     creationDate = LocalDateTime.now(),
     expiresAt = null,
@@ -62,4 +63,5 @@ fun LinkItem.Companion.of(id: String, targetUrl: String) = LinkItem(
     author = HistoryItem(),
     historyItems = mutableListOf(),
     target = LinkItemTarget(targetUrl),
+    apiKeyId = apiKeyId,
 )

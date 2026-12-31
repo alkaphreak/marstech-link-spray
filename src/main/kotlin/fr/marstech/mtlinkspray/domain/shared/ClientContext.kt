@@ -7,4 +7,6 @@ package fr.marstech.mtlinkspray.domain.shared
 data class ClientContext(
     val ipAddress: String?,
     val userAgent: String? = null,
+    /** The valid API key behind a creation (MLS-295); null on routes that take no key. Attribution only, not ownership. */
+    val apiKeyId: String? = null,
 )

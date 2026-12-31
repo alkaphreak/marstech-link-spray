@@ -30,9 +30,11 @@ class DashboardViewControllerTest {
     @Test
     fun postViewShouldCreateDashboardAndRedirect() {
         val dto = DashboardDto("123", "Test Dashboard")
-        `when`(dashboardService.createDashboard("Test Dashboard")).thenReturn(dto.toDashboard())
+        `when`(dashboardService.createDashboard("Test Dashboard", "key.secret")).thenReturn(dto.toDashboard())
 
-        val redirectUrl = controller.postView("Test Dashboard")
+        `when`(request.getHeader("X-Api-Key")).thenReturn("key.secret")
+
+        val redirectUrl = controller.postView("Test Dashboard", request)
         assertEquals("redirect:/dashboard/123", redirectUrl)
     }
 
